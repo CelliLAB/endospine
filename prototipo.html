@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EndoSpine · prototipo con dati fittizi</title>
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root{
+  --bg:#F5F4F0;--surface:#FFFFFF;--surface-2:#F0EEE9;--fg:#1C1B19;--muted:#5E5C57;--line:#E2DFD8;--line-strong:#CFCBC2;
+  --primary:#1F5A8C;--on-primary:#FFFFFF;--primary-soft:#E6EEF6;--accent:#A35A12;
+  --ok:#1D7044;--ok-soft:#E5F2EA;--warn:#94600B;--warn-soft:#FBF0DC;--bad:#B42318;--bad-soft:#FBE9E7;
+  --focus:#2F7BD8;--banner-bg:#FFF4D6;--banner-fg:#5A4300;--banner-line:#F0D58A;
+  --shadow-1:0 1px 2px rgba(20,20,18,.06),0 1px 1px rgba(20,20,18,.04);
+  --shadow-2:0 8px 28px rgba(20,20,18,.10);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --fs-cap:12.5px;--fs-sm:13.5px;--fs-body:15px;--fs-h3:15px;--fs-h2:18px;--fs-h1:24px;--fs-kpi:30px;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+  --dur:420ms;--ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#141413;--surface:#1F1F1D;--surface-2:#272725;--fg:#ECEAE5;--muted:#A9A69F;--line:#33322F;--line-strong:#46443F;
+  --primary:#7FB2E8;--on-primary:#0E1A26;--primary-soft:#1C2A38;--accent:#E9A464;
+  --ok:#5CC48A;--ok-soft:#173226;--warn:#E3B04F;--warn-soft:#352914;--bad:#F2857B;--bad-soft:#3A1E1B;
+  --focus:#8DBEF2;--banner-bg:#332B18;--banner-fg:#F3DCA0;--banner-line:#5F5130;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);--shadow-2:0 10px 30px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#141413;--surface:#1F1F1D;--surface-2:#272725;--fg:#ECEAE5;--muted:#A9A69F;--line:#33322F;--line-strong:#46443F;
+  --primary:#7FB2E8;--on-primary:#0E1A26;--primary-soft:#1C2A38;--accent:#E9A464;
+  --ok:#5CC48A;--ok-soft:#173226;--warn:#E3B04F;--warn-soft:#352914;--bad:#F2857B;--bad-soft:#3A1E1B;
+  --focus:#8DBEF2;--banner-bg:#332B18;--banner-fg:#F3DCA0;--banner-line:#5F5130;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);--shadow-2:0 10px 30px rgba(0,0,0,.45);color-scheme:dark}
+
+/* ===== BASE ===== */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs-body)/1.5 var(--font);-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:var(--sp-4)}
+.num{font-variant-numeric:tabular-nums}
+.banner{background:var(--banner-bg);color:var(--banner-fg);border:1px solid var(--banner-line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);margin-bottom:var(--sp-4)}
+.head{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:flex-start;justify-content:space-between;margin-bottom:var(--sp-4)}
+h1{font-size:var(--fs-h1);line-height:1.2;margin:0 0 var(--sp-1);font-weight:680;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:var(--fs-sm);margin:0}
+h2{font-size:var(--fs-h2);margin:0 0 var(--sp-1);font-weight:650;letter-spacing:-.005em}
+h3{font-size:var(--fs-h3);margin:0 0 2px;font-weight:620}
+.note{color:var(--muted);font-size:var(--fs-sm);margin:0 0 var(--sp-3)}
+.good{color:var(--ok)}.badc{color:var(--bad)}.warnc{color:var(--warn)}
+
+/* ===== COMPONENTI ===== */
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;box-shadow:var(--shadow-1)}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:var(--r-pill);font-size:14px;color:var(--fg)}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.seg.sm button{padding:5px 10px;font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);box-shadow:var(--shadow-1)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-sm);padding:7px 12px;font-size:var(--fs-sm);font-weight:520;transition:background .15s}
+.btn:hover{background:var(--surface-2)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--primary);padding-left:4px;padding-right:4px}
+.pill{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:var(--r-pill);margin-left:6px;vertical-align:1px;white-space:nowrap}
+.pill.alta{background:var(--bad-soft);color:var(--bad)}.pill.media{background:var(--warn-soft);color:var(--warn)}
+.pill.info{background:var(--primary-soft);color:var(--primary)}.pill.okp{background:var(--ok-soft);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.k-lab{font-size:var(--fs-cap);color:var(--muted);font-weight:520}
+.k-val{font-size:var(--fs-kpi);font-weight:650;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:2px;letter-spacing:-.01em}
+.k-sub{font-size:var(--fs-cap);margin-top:2px;color:var(--muted)}
+.k-sub.good{color:var(--ok)}.k-sub.badc{color:var(--bad)}.k-sub.warnc{color:var(--warn)}
+
+/* ===== LAYOUT OPERATORI ===== */
+.mode{display:none}.mode.on{display:block}
+.op{display:block}
+.side-nav{display:flex;gap:6px;overflow-x:auto;padding:6px 0;margin-bottom:var(--sp-3);position:sticky;top:0;background:var(--bg);z-index:6}
+.nav-i{flex:0 0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-pill);padding:7px 13px;font-size:14px;color:var(--fg)}
+.nav-i svg{width:17px;height:17px;flex:0 0 auto}
+.nav-i[aria-current=page]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.nav-i .badge{background:var(--bad);color:var(--bg);border-radius:var(--r-pill);font-size:11px;font-weight:700;padding:0 6px;line-height:18px}
+.collapse{display:none}
+.l-short{display:none}
+@media (max-width:899px){
+  .side-nav{flex-wrap:wrap;overflow:visible;gap:6px}
+  .nav-i{padding:7px 11px;gap:6px}
+  .l-long{display:none}.l-short{display:inline}
+}
+@media (max-width:480px){.side-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.nav-i svg{display:none}.nav-i{justify-content:center;padding:8px 1px;font-size:12px;gap:3px;min-width:0}.nav-i .badge{font-size:10.5px;padding:0 5px;line-height:16px}}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;margin-bottom:var(--sp-3)}
+.filt{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.filt select{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:6px 10px;color:var(--fg)}
+@media (min-width:900px){
+  .op{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--sp-5);align-items:start;transition:grid-template-columns var(--dur) var(--ease)}
+  .op.collapsed{grid-template-columns:64px minmax(0,1fr)}
+  .side-nav{flex-direction:column;position:sticky;top:var(--sp-4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-2);box-shadow:var(--shadow-1);overflow:hidden;margin:0}
+  .nav-i{border:0;border-radius:var(--r-sm);padding:9px 10px;background:transparent;white-space:nowrap}
+  .nav-i:hover{background:var(--surface-2)}
+  .nav-i[aria-current=page]{background:var(--primary-soft);color:var(--primary)}
+  .nav-i .lab{transition:opacity .2s}
+  .nav-i .badge{margin-left:auto}
+  .collapse{display:flex;margin-top:var(--sp-2);border-top:1px solid var(--line);padding-top:var(--sp-2)}
+  .op.collapsed .nav-i .lab{opacity:0;width:0;overflow:hidden}
+  .op.collapsed .nav-i .badge{position:absolute;margin-left:12px;margin-top:-14px;font-size:10px;padding:0 5px}
+  .op.collapsed .nav-i{justify-content:center;position:relative}
+}
+section.v{display:none}section.v.on{display:block}
+@media (prefers-reduced-motion:no-preference){section.v.on{animation:fade .28s var(--ease)}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+
+/* ===== ALLARMI ===== */
+.alist{display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-4)}
+.al{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:var(--r-md);padding:var(--sp-3);display:grid;grid-template-columns:1fr auto;gap:2px var(--sp-3);box-shadow:var(--shadow-1)}
+.al.alta{border-left-color:var(--bad)}
+.al.nuovo{outline:2px solid var(--primary);outline-offset:-1px}
+.al .t{font-weight:620}.al .m{font-size:var(--fs-sm);color:var(--muted)}
+.al .h{grid-row:1/3;grid-column:2;text-align:right;font-variant-numeric:tabular-nums;font-size:var(--fs-cap);color:var(--muted);align-self:center}
+.al .h b{display:block;font-size:19px;color:var(--fg)}.al .h b.over{color:var(--bad)}
+.al .acts{grid-column:1/3;display:flex;gap:6px;flex-wrap:wrap;margin-top:var(--sp-2)}
+.stato{font-size:12px;color:var(--primary);font-weight:650}
+.al.foto{border-left-color:var(--primary)}
+.thumb{grid-row:1/3;grid-column:2;width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,#e9d9cf,#d8bfb0);color:#5b3b2c;font-size:10.5px;line-height:1.2;display:flex;align-items:center;justify-content:center;text-align:center;align-self:center}
+
+/* ===== TABELLE / GRAFICI ===== */
+.tablewrap{padding:0;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+td{overflow-wrap:anywhere}
+td.nowrap{white-space:nowrap;overflow-wrap:normal}
+.cell-sub{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+@media (max-width:480px){th,td{padding:9px 6px}table{font-size:13.5px}th{font-size:11.5px}}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:560;background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--primary-soft)}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-4);position:relative;box-shadow:var(--shadow-1)}
+.chart .host{min-height:200px}
+.legend{display:flex;gap:14px;font-size:var(--fs-cap);color:var(--muted);margin:4px 0 6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:5px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-size:11px;fill:var(--muted);font-family:var(--font)}
+svg .endlab{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;font-weight:650}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:var(--r-sm);padding:6px 10px;font-size:var(--fs-cap);display:none;white-space:nowrap;z-index:3}
+.funnel .row{display:grid;grid-template-columns:118px 1fr 34px;gap:8px;align-items:center;font-size:var(--fs-sm);margin:6px 0}
+.bar{height:14px;border-radius:4px;background:var(--primary)}.bar.out{background:var(--line-strong)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:var(--sp-2) 0 0}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+
+/* ===== STATI ===== */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--sp-2);padding:var(--sp-6) var(--sp-4);background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--r-md)}
+.empty svg{width:56px;height:56px}
+.empty b{font-size:16px}.empty p{margin:0;color:var(--muted);font-size:var(--fs-sm);max-width:340px}
+.err{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);min-height:200px;text-align:center;color:var(--muted);font-size:var(--fs-sm)}
+.err b{color:var(--bad);font-size:15px}
+.skel{position:relative;overflow:hidden;background:var(--surface-2);border-radius:var(--r-sm)}
+.skel.card{border-color:var(--line);background:var(--surface)}
+.skel-line{height:12px;border-radius:6px;background:var(--surface-2);margin:8px 0}
+.skel-big{height:30px;width:55%;border-radius:8px;background:var(--surface-2);margin:8px 0}
+.skel-block{height:200px;border-radius:var(--r-sm);background:var(--surface-2)}
+@media (prefers-reduced-motion:no-preference){
+  .shimmer{position:relative;overflow:hidden}
+  .shimmer::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:sh 1.2s infinite}
+  :root[data-theme=dark] .shimmer::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)}
+  @keyframes sh{to{transform:translateX(100%)}}
+}
+
+/* ===== APP PAZIENTE ===== */
+.demo{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:var(--sp-5);align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:30px;padding:18px 16px 20px;box-shadow:var(--shadow-2);min-height:560px}
+.phone .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:var(--sp-3)}
+.scr{display:none}.scr.on{display:block}
+@media (prefers-reduced-motion:no-preference){.scr.on{animation:fade .25s var(--ease)}}
+.scr h3{font-size:20px;margin:0 0 6px;line-height:1.25;font-weight:650}
+.scr p{margin:0 0 var(--sp-3)}
+.task{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3);margin-bottom:var(--sp-2);background:var(--bg)}
+.task b{display:block}.task span{font-size:var(--fs-sm);color:var(--muted)}
+.big{display:block;width:100%;border:0;border-radius:var(--r-md);padding:14px;background:var(--primary);color:var(--on-primary);font-size:16px;font-weight:650;margin-top:var(--sp-3);text-align:center;text-decoration:none}
+.big.sec{background:var(--bg);color:var(--fg);border:1px solid var(--line-strong)}
+.big.red{background:var(--bad);color:var(--bg)}
+.big[disabled]{opacity:.45;cursor:not-allowed}
+.emerg{border:1px solid var(--bad);background:var(--bad-soft);color:var(--bad);border-radius:var(--r-md);padding:10px 12px;font-size:var(--fs-sm);margin-top:var(--sp-4)}
+.slider{margin:var(--sp-4) 0 6px}
+.slider label{display:flex;justify-content:space-between;font-weight:620}
+.slider output{font-size:24px;color:var(--primary);font-variant-numeric:tabular-nums;font-weight:650}
+.slider input{width:100%;margin-top:6px;accent-color:var(--primary)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.q{border-bottom:1px solid var(--line);padding:10px 0}
+.q p{margin:0 0 8px}
+.yn{display:flex;gap:8px}
+.yn button{flex:1;border:1px solid var(--line-strong);background:var(--bg);border-radius:10px;padding:10px}
+.yn button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.steps{display:flex;gap:4px;margin-bottom:var(--sp-3)}.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--primary)}
+.photo{height:150px;border-radius:var(--r-md);border:1px dashed var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--fs-sm);margin:6px 0 10px;background:var(--bg)}
+.photo.ok{border-style:solid;background:linear-gradient(135deg,#e9d9cf,#d8bfb0);color:#5b3b2c}
+.side .card{margin-bottom:var(--sp-3)}
+.side ol{margin:6px 0 0;padding-left:20px;font-size:14px}.side li{margin:4px 0}
+
+/* ===== FORM ===== */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-4)}
+@media (max-width:760px){.form{grid-template-columns:minmax(0,1fr)}}
+.form .card h3{margin-bottom:var(--sp-2)}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--sp-3);font-size:var(--fs-sm)}
+.fld>span{color:var(--muted);font-weight:560}
+.fld input,.fld select{width:100%;min-width:0;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-2);align-items:end}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk input{width:18px;height:18px;margin-top:2px;flex:0 0 auto;accent-color:var(--primary)}
+.status{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);box-shadow:var(--shadow-2);margin-bottom:var(--sp-4)}
+.status ul{margin:6px 0 0;padding-left:18px;font-size:var(--fs-sm);color:var(--muted)}
+.status .row-flex{margin-top:var(--sp-3)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.sechead{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-3);flex-wrap:wrap}
+/* settimana */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:var(--sp-2) 0 var(--sp-3)}
+.week div{text-align:center;font-size:11.5px;color:var(--muted)}
+.week i{display:flex;align-items:center;justify-content:center;height:30px;border-radius:50%;width:30px;margin:0 auto 3px;font-style:normal;font-weight:700;font-size:13px;border:1.5px solid var(--line-strong);color:var(--muted)}
+.week .done i{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.week .miss i{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.week .today i{border:2px solid var(--primary);color:var(--primary)}
+.notif{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border-radius:var(--r-md);padding:9px 11px;font-size:13px;margin-bottom:var(--sp-3)}
+.notif b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.switch input{width:20px;height:20px;accent-color:var(--primary);flex:0 0 auto}
+.linkbtn{background:none;border:0;color:var(--primary);font-weight:600;padding:6px 0;font-size:14px}
+
+/* ===== TELEVISITA ===== */
+.video{height:210px;border-radius:14px;background:#15181c;color:#cfd6dd;display:flex;align-items:center;justify-content:center;position:relative;font-size:13px;margin-bottom:8px}
+.video .self{position:absolute;right:8px;bottom:8px;width:60px;height:80px;border-radius:8px;background:#2b323a;display:flex;align-items:center;justify-content:center;font-size:11px}
+.video .timer{position:absolute;left:10px;top:8px;font-variant-numeric:tabular-nums;font-size:12px}
+.callbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.callbar button{border-radius:12px;padding:12px 4px;border:1px solid var(--line-strong);background:var(--bg);font-size:13.5px}
+.callbar button[aria-pressed=false]{background:var(--surface-2);color:var(--muted);text-decoration:line-through}
+.callbar .end{background:var(--bad);color:var(--bg);border-color:var(--bad);font-weight:650}
+.tvcall{border:2px solid var(--primary);margin-bottom:var(--sp-4)}
+.tvcall .kv{margin-bottom:var(--sp-3)}
+.subh{font-size:var(--fs-h3);font-weight:620;margin:var(--sp-4) 0 var(--sp-2)}
+
+/* ===== PRERICOVERO ===== */
+.stp{grid-column:1/3;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.al.pre{grid-template-columns:minmax(0,1fr)}.al.pre .m,.al.pre .acts,.al.pre .stp{grid-column:1}
+.al.ready{border-left-color:var(--ok)}
+.al.wait{border-left-color:var(--line-strong)}
+.prow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.prow:last-child{border-bottom:0}
+.prow>span:first-child{min-width:0}
+.prow .pill{flex:0 0 auto}
+.flag{border:1px solid var(--warn);background:var(--warn-soft);border-radius:var(--r-sm);padding:8px 10px;font-size:var(--fs-sm);margin:8px 0}
+.precall{border:2px solid var(--primary);border-radius:var(--r-md);padding:var(--sp-3);margin-top:var(--sp-3)}
+.fase{margin-bottom:var(--sp-3)}
+
+/* ===== CRONOLOGIA, NOTE, STAMPA ===== */
+.tl{list-style:none;margin:8px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tl li:last-child{border-bottom:0}
+.tl time{color:var(--muted);font-variant-numeric:tabular-nums}
+.note-in{flex:1 1 100%;min-width:0;width:100%;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;font-size:14px}
+.print-head{display:none}
+@media print{
+  .banner,.seg,.side-nav,.toolbar,.defs,.ds,.toast,.noprint,#m-paz,#takeaway,.head .row-flex{display:none!important}
+  #m-op,.op{display:block!important}
+  section.v{display:none!important}
+  #v-servizio,#v-esiti{display:block!important;animation:none!important}
+  #v-esiti{margin-top:18px}
+  body{background:#fff}.wrap{max-width:none;padding:0}
+  .card,.chart{box-shadow:none;break-inside:avoid}
+  .print-head{display:block;font-size:13px;color:#444;margin:0 0 12px}
+}
+
+/* ===== DESIGN SYSTEM ===== */
+details.ds,details.defs{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin:var(--sp-4) 0 var(--sp-2);font-size:14px;box-shadow:var(--shadow-1)}
+summary{cursor:pointer;font-weight:650}
+details li{margin:4px 0}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.sw div{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;font-size:12px}
+.sw i{display:block;height:38px}
+.sw span{display:block;padding:4px 8px;color:var(--muted)}
+.ds h4{margin:var(--sp-4) 0 var(--sp-2);font-size:14px}
+.row-flex{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:var(--r-pill);font-size:14px;display:none;z-index:20;max-width:92vw;box-shadow:var(--shadow-2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="banner"><a href="./" style="color:inherit;font-weight:600">← EndoSpine</a> · <b>Prototipo con dati fittizi.</b> Nessun dato reale di pazienti, non riferito a una struttura sanitaria specifica. Tutte le proposte della scheda di validazione sono applicate come se fossero già approvate. Le azioni che fai restano salvate su questo dispositivo.</div>
+
+<div class="head">
+<div>
+<h1>Follow-up da remoto dopo chirurgia spinale endoscopica</h1>
+<p class="sub">Decompressioni e discectomie endoscopiche percutanee, uniportali e biportali, rachide toracico e lombare · dal prericovero a 90 giorni dalla dimissione · aggiornato al <span id="oggi"></span></p>
+</div>
+<div class="row-flex"><div class="seg sm" role="group" aria-label="Tema">
+<button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false">Chiaro</button><button data-theme-set="dark" aria-pressed="false">Scuro</button>
+</div><button class="btn" id="b-azzera">Azzera demo</button></div>
+</div>
+
+<div class="seg" role="group" aria-label="Vista" style="margin-bottom:var(--sp-4)">
+<button aria-pressed="true" data-mode="m-paz">App paziente</button>
+<button aria-pressed="false" data-mode="m-op">Dashboard operatori</button>
+</div>
+
+<!-- ================= APP PAZIENTE ================= -->
+<div id="m-paz" class="mode on">
+<div class="row-flex fase"><span class="note" style="margin:0">Fase del percorso</span><div class="seg sm" role="group" aria-label="Fase del percorso"><button data-fase="pre" aria-pressed="true">Prima dell'intervento</button><button data-fase="post" aria-pressed="false">Dopo l'intervento</button></div></div>
+<div class="demo">
+<div class="phone" aria-label="Simulazione dell'app paziente">
+<div class="top"><span>Follow-up colonna</span><span id="ph-day"></span></div>
+
+<div class="scr" id="s-pre-home">
+<h3 id="pre-saluto">Buongiorno Giorgio</h3>
+<p class="note" id="pre-int"></p>
+<div id="pre-steps"></div>
+<div id="pre-cta"></div>
+<div class="emerg"><b>Se compaiono debolezza nuova a una gamba o difficoltà a urinare o a trattenere feci e urine, chiama subito il 112.</b> Non aspettare la data dell'intervento.</div>
+</div>
+
+<div class="scr" id="s-pre-cons">
+<h3>Consensi</h3>
+<p class="note">Leggi con calma. Puoi revocare i consensi in qualsiasi momento chiedendo al team.</p>
+<label class="chk"><input type="checkbox" class="pcons">Ho letto l'informativa e acconsento al trattamento dei miei dati personali e sanitari per questo percorso</label>
+<label class="chk"><input type="checkbox" class="pcons">Acconsento a ricevere prestazioni in telemedicina: chiamate, televisite e controlli dall'app</label>
+<div class="task" style="margin-top:var(--sp-3)"><div><b>Consenso informato all'intervento</b><span>Lo firmi in presenza con il chirurgo, che ti spiega benefici, rischi e alternative.</span></div><span class="pill info">In presenza</span></div>
+<button class="big" id="pre-cons-ok" disabled>Conferma</button>
+<button class="big sec" data-go="home">Torna indietro</button>
+</div>
+
+<div class="scr" id="s-pre-anam">
+<h3>Anamnesi</h3>
+<p class="note">Circa 5 minuti. L'infermiere la verifica con te durante la chiamata.</p>
+<label class="fld"><span>Farmaci che prendi ogni giorno</span><input id="pa-farm" type="text" placeholder="Nome e dose, anche approssimativi"></label>
+<div class="q" data-q="pa-anticoag"><p>Prendi farmaci che rendono il sangue più fluido (anticoagulanti o antiaggreganti, come la cardioaspirina)?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="pa-allergie"><p>Hai allergie a farmaci, lattice o cerotti?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="pa-diabete"><p>Hai il diabete?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="pa-fumo"><p>Fumi?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="pa-colonna"><p>Hai già avuto interventi alla colonna?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<label class="fld" style="margin-top:var(--sp-3)"><span>Chi ti aiuterà a casa nelle prime settimane?</span><input id="pa-aiuto" type="text" placeholder="Per esempio: moglie, figlio"></label>
+<label class="fld"><span>Usi lo smartphone</span><select id="pa-smart"><option>Da solo</option><option>Con l'aiuto di un familiare</option></select></label>
+<button class="big" id="pre-anam-ok">Invia all'infermiere</button>
+<button class="big sec" data-go="home">Torna indietro</button>
+</div>
+
+<div class="scr on" id="s-home">
+<div class="notif" id="notif" aria-label="Esempio di notifica"><span aria-hidden="true">🔔</span><div><b>Promemoria · <span id="n-ora">09:00</span></b>È il momento del controllo di oggi. Ci vuole un minuto.</div></div>
+<h3 id="h-saluto">Buongiorno</h3>
+<p class="note" id="h-int"></p>
+<div style="font-size:13px;font-weight:600">Prima settimana <span id="w-sum" class="num" style="color:var(--muted);font-weight:500"></span></div>
+<div class="week" id="week" aria-label="Controlli della prima settimana"></div>
+<div class="task"><div><b>Controllo di oggi</b><span>Dolore e domande · 1 minuto</span></div><span id="t-check" class="pill info">Da fare</span></div>
+<div class="task" id="task-odi"><div><b>Questionario ODI</b><span>Previsto oggi · 3 minuti</span></div><span class="pill info">Da fare</span></div>
+<div class="task" id="task-foto"><div><b>Foto della ferita</b><span>Prevista oggi</span></div><span class="pill info">Da fare</span></div>
+<button class="big" data-go="s-dolore">Inizia il controllo</button>
+<button class="linkbtn" data-go="s-prom">Promemoria e notifiche</button>
+<div class="task" style="margin-top:var(--sp-3)"><div><b>Prossima televisita</b><span>Lunedì 23 novembre, 10:30 · controllo del giorno 14 · con il chirurgo</span></div><span id="tv-pill" class="pill info">Da confermare</span></div>
+<div class="two" style="align-items:stretch"><button class="big sec" id="tv-conf" style="margin-top:0">Conferma</button><button class="big sec" id="tv-sposta" style="margin-top:0">Chiedi di spostare</button></div>
+<button class="linkbtn" data-go="s-tv-pre">Prova la televisita (demo)</button>
+<div class="emerg"><b>Se compaiono debolezza nuova a una gamba, difficoltà a urinare o trattenere feci e urine, febbre alta o mal di testa forte, chiama subito il 112.</b> Non aspettare la risposta dell'app.</div>
+</div>
+
+<div class="scr" id="s-dolore">
+<div class="steps" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+<h3>Quanto dolore senti adesso?</h3>
+<p class="note">0 = nessun dolore, 10 = il peggiore immaginabile.</p>
+<div class="slider"><label for="nrs-g">Gamba <output id="o-g">3</output></label><input type="range" id="nrs-g" min="0" max="10" value="3"><div class="ends"><span>0</span><span>10</span></div></div>
+<div class="slider"><label for="nrs-s">Schiena <output id="o-s">3</output></label><input type="range" id="nrs-s" min="0" max="10" value="3"><div class="ends"><span>0</span><span>10</span></div></div>
+<button class="big" data-go="s-domande">Avanti</button>
+</div>
+
+<div class="scr" id="s-domande">
+<div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<h3>Da ieri hai notato…</h3>
+<div class="q" data-q="deficit"><p>Debolezza nuova o che peggiora in una gamba o in un piede?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="sfinteri"><p>Difficoltà nuove a urinare o a trattenere urine o feci?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="febbre"><p>Febbre sopra i 38 °C?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="cefalea"><p>Mal di testa che peggiora in piedi e migliora sdraiati?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="disestesia"><p>Bruciore o formicolio nuovo alla gamba?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<div class="q" data-q="medicazione"><p>La medicazione è bagnata o sporca?</p><div class="yn"><button>No</button><button>Sì</button></div></div>
+<button class="big" data-go="next-domande">Avanti</button>
+</div>
+
+<div class="scr" id="s-odi">
+<div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<h3>Questionario ODI</h3>
+<p class="note">Nel prodotto reale qui ci sono le 10 sezioni della versione italiana validata dell'Oswestry Disability Index (da acquisire con licenza). Nella demo inserisci direttamente il punteggio.</p>
+<div class="slider"><label for="odi">Punteggio ODI <output id="o-odi">40</output></label><input type="range" id="odi" min="0" max="100" value="40"><div class="ends"><span>0 nessuna disabilità</span><span>100</span></div></div>
+<button class="big" data-go="s-foto">Avanti</button>
+</div>
+
+<div class="scr" id="s-foto">
+<div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<h3>Foto della ferita</h3>
+<p class="note">Togli la medicazione solo se ti è stato indicato. Inquadra la ferita da vicino, con buona luce.</p>
+<div class="photo" id="ph-box">Nessuna foto</div>
+<button class="big sec" id="b-foto">Scatta la foto (simulata)</button>
+<p class="note" style="margin-top:10px">Non devi valutare tu la ferita: nella prima settimana la foto viene guardata dal chirurgo, poi dall'infermiere.</p>
+<button class="big" id="b-invia">Invia</button>
+</div>
+
+<div class="scr" id="s-tv-pre">
+<h3>Prima di iniziare</h3>
+<p class="note">Demo. Controlla questi punti, poi entra in sala d'attesa.</p>
+<label class="chk"><input type="checkbox" class="tvchk">Sono in un luogo tranquillo e ben illuminato</label>
+<label class="chk"><input type="checkbox" class="tvchk">Videocamera e microfono funzionano</label>
+<label class="chk"><input type="checkbox" class="tvchk">Ho spazio per alzarmi e fare qualche passo</label>
+<label class="chk"><input type="checkbox" class="tvchk">Ho con me l'elenco dei farmaci che prendo</label>
+<button class="big" id="tv-enter" disabled>Entra in sala d'attesa</button>
+<button class="big sec" data-go="home">Torna indietro</button>
+</div>
+
+<div class="scr" id="s-tv-wait">
+<h3>Sala d'attesa</h3>
+<p><span class="tv-who">Il chirurgo</span> ti farà entrare tra poco. Resta su questa schermata.</p>
+<button class="big" id="tv-start">Simula l'ingresso dell'operatore</button>
+<button class="big sec" data-go="s-tv-prob">Ho un problema tecnico</button>
+</div>
+
+<div class="scr" id="s-tv-call">
+<h3 class="tv-tit">Televisita in corso</h3>
+<div class="video"><span class="timer" id="tv-timer">00:00</span><span><span class="tv-who">Il chirurgo</span> (video simulato)</span><span class="self">Tu</span></div>
+<div class="callbar"><button id="tv-mic" aria-pressed="true">Microfono</button><button id="tv-cam" aria-pressed="true">Video</button><button class="end" id="tv-end">Termina</button></div>
+<button class="big sec" data-go="s-tv-prob" id="tv-prob2">Non vedo o non sento</button>
+</div>
+
+<div class="scr" id="s-tv-end">
+<h3>Collegamento concluso</h3>
+<p id="tv-end-txt">Riceverai il referto del chirurgo. Continua i controlli come indicato.</p>
+<button class="big sec" data-go="home">Torna alla schermata iniziale</button>
+</div>
+
+<div class="scr" id="s-tv-prob">
+<h3>Problema tecnico</h3>
+<p>Abbiamo avvisato il team. Ti chiameranno al telefono per fare il controllo a voce o fissare una nuova data.</p>
+<p class="note">Se compaiono i segni di emergenza, chiama subito il 112.</p>
+<button class="big sec" data-go="home">Torna alla schermata iniziale</button>
+</div>
+
+<div class="scr" id="s-prom">
+<h3>Promemoria</h3>
+<p class="note">La prima settimana è la più importante: chi compila almeno 4 controlli su 7 di solito resta seguito fino alla fine.</p>
+<label class="fld"><span>Ora del promemoria quotidiano</span><select id="p-ora"><option>08:00</option><option selected>09:00</option><option>12:00</option><option>18:00</option><option>20:00</option></select></label>
+<label class="switch">Notifica sul telefono<input type="checkbox" id="p-push" checked></label>
+<label class="switch">Secondo promemoria alle 19:00 se non hai compilato<input type="checkbox" id="p-second" checked></label>
+<label class="switch">Avvisa anche il caregiver via SMS<input type="checkbox" id="p-care"></label>
+<button class="big" id="b-prom">Salva</button>
+<button class="big sec" data-go="home">Annulla</button>
+</div>
+
+<div class="scr" id="s-fatto">
+<h3>Grazie, controllo inviato</h3>
+<p id="f-msg"></p>
+<div class="task"><div><b>Prossimo controllo</b><span id="f-next"></span></div></div>
+<button class="big" data-showop="1">Guarda cosa vede l'infermiere</button>
+<button class="big sec" data-reset="1">Ricomincia la demo</button>
+</div>
+
+<div class="scr" id="s-emerg">
+<h3 class="badc">Chiama subito il 112</h3>
+<p>Quello che hai segnalato può essere un segno da valutare con urgenza. Non aspettare la risposta del team: chiama ora il numero di emergenza.</p>
+<a class="big red" href="tel:112">Chiama il 112</a>
+<p class="note" style="margin-top:12px">Il team di follow-up riceve comunque la tua segnalazione e ti ricontatterà.</p>
+<button class="big sec" data-showop="1">Guarda cosa vede l'infermiere</button>
+<button class="big sec" data-reset="1">Ricomincia la demo</button>
+</div>
+</div>
+
+<div class="side">
+<div class="card side-pre"><h3>Come provare il prericovero</h3>
+<ol>
+<li>Sei Giorgio, già visto in presenza dal chirurgo il 4 novembre.</li>
+<li>Accetta i consensi e compila l'anamnesi.</li>
+<li>Apri la dashboard, sezione Prericovero, paziente R01: con il ruolo Infermiere svolgi la chiamata e validi l'anamnesi.</li>
+<li>Con il ruolo Chirurgo registri il consenso informato firmato, svolgi la televisita e fissi la data dell'intervento.</li>
+<li>Con il ruolo Anestesista registri la visita in presenza: classe ASA, idoneità, indicazioni sui farmaci e consenso.</li>
+<li>Torna qui: trovi la data dell'intervento.</li>
+</ol></div>
+<div class="card side-pre"><h3>Regole applicate</h3>
+<ol>
+<li>La prima visita è sempre in presenza: finché non è registrata non si programmano chiamate né televisite.</li>
+<li>Consenso al trattamento dei dati e alla telemedicina: in app. Consenso informato all'intervento: firmato in presenza con il chirurgo.</li>
+<li>L'anamnesi la compila il paziente e la valida l'infermiere in una chiamata di teleassistenza.</li>
+<li>La visita anestesiologica è in presenza: per l'anestesista è una prima visita. Le indicazioni sui farmaci compaiono nell'app del paziente.</li>
+<li>La data dell'intervento la fissa il chirurgo, dopo la televisita o la visita in presenza.</li>
+</ol></div>
+<div class="card side-post"><h3>Come provare la demo</h3>
+<ol>
+<li>Inizia il controllo come paziente al giorno <span id="d-day"></span>.</li>
+<li>Per generare un allarme: alza il dolore alla gamba di 2 punti o più, oppure rispondi Sì a una domanda.</li>
+<li>Scatta la foto della ferita: arriva nella dashboard tra le foto da valutare.</li>
+<li>Rispondendo Sì a debolezza, urine/feci o febbre si apre la schermata di emergenza.</li>
+<li>Poi apri la dashboard operatori: l'allarme è in cima, evidenziato.</li>
+</ol></div>
+<div class="card side-post"><h3>Regole applicate</h3>
+<ol>
+<li>Dolore alla gamba aumentato di 2 punti o più, o sopra il valore preoperatorio: priorità alta.</li>
+<li>Cefalea posturale: priorità alta.</li>
+<li>Ferita: il paziente invia solo la foto. Nei primi 7 giorni la valuta il chirurgo, poi l'infermiere, che avvisa il chirurgo se è sospetta.</li>
+<li>Medicazione bagnata o sporca riferita dal paziente: priorità alta (proposta).</li>
+<li>Bruciore o formicolio nuovo: priorità media.</li>
+<li>ODI sopra il preoperatorio dopo il giorno 7: priorità media; nei giorni 1-3 l'ODI da solo non genera allarmi.</li>
+<li>Presa in carico entro 6 ore (alta) o 24 ore (media), in orario di servizio.</li>
+</ol></div>
+</div>
+</div>
+</div>
+
+<!-- ================= DASHBOARD OPERATORI ================= -->
+<div id="m-op" class="mode">
+<div class="op" id="op">
+<nav class="side-nav" aria-label="Sezioni della dashboard">
+<button class="nav-i" data-t="v-oggi" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><span class="lab">Oggi</span><span class="badge" id="nav-badge"></span></button>
+<button class="nav-i" data-t="v-prericovero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="lab"><span class="l-long">Prericovero</span><span class="l-short">Prericovero</span></span></button>
+<button class="nav-i" data-t="v-pazienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg><span class="lab">Pazienti</span></button>
+<button class="nav-i" data-t="v-televisite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3z"/></svg><span class="lab">Televisite</span></button>
+<button class="nav-i" data-t="v-clinica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 7 4-14 3 7h4"/></svg><span class="lab"><span class="l-long">Andamento clinico</span><span class="l-short">Clinica</span></span></button>
+<button class="nav-i" data-t="v-servizio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lab">Servizio</span></button>
+<button class="nav-i" data-t="v-esiti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="lab"><span class="l-long">Efficacia e sicurezza</span><span class="l-short">Esiti</span></span></button>
+<div class="collapse"><button class="nav-i" id="b-collapse" aria-expanded="true" aria-label="Comprimi la barra laterale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="lab">Comprimi</span></button></div>
+</nav>
+
+<main>
+<p class="takeaway" id="takeaway" style="font-size:16px;margin:0 0 var(--sp-3)"></p>
+<div class="toolbar">
+<label class="filt">Tecnica <select id="f-tec"><option value="">Tutte</option><option value="Uniportale">Uniportale</option><option value="Biportale">Biportale (UBE)</option></select></label>
+<div class="filt">Ruolo <div class="seg sm" role="group" aria-label="Ruolo"><button data-ruolo="Infermiere" aria-pressed="true">Infermiere</button><button data-ruolo="Chirurgo" aria-pressed="false">Chirurgo</button><button data-ruolo="Anestesista" aria-pressed="false">Anestesista</button></div></div>
+</div>
+
+<section id="v-oggi" class="v on" aria-labelledby="h-oggi">
+<h2 id="h-oggi">Chi richiede un'azione oggi</h2>
+<p class="note">Per l'infermiere case manager. Allarmi ordinati per priorità, poi per tempo di attesa.</p>
+<div class="grid" id="kpi-oggi"></div>
+<div id="foto-wrap"><h3 id="foto-h"></h3>
+<p class="note">Nei primi 7 giorni ogni foto è valutata dal chirurgo; dal giorno 8 dall'infermiere, che avvisa il chirurgo se è sospetta. Il paziente invia solo la foto.</p>
+<div class="alist" id="foto-box" aria-live="polite"></div></div>
+<h3 style="margin-bottom:var(--sp-2)">Allarmi</h3>
+<div class="alist" id="allarmi" aria-live="polite"></div>
+</section>
+
+<section id="v-pazienti" class="v" aria-labelledby="h-paz">
+<div class="sechead"><div><h2 id="h-paz">Pazienti in follow-up</h2>
+<p class="note">Seleziona una riga per aprire la scheda del paziente. NRS = ultimo dolore alla gamba (0-10).</p></div>
+<button class="btn pri" id="b-arruola">+ Arruola paziente</button></div>
+<p class="note" id="reg-oggi"></p>
+<div class="card tablewrap"><table id="t-paz"><colgroup><col style="width:50%"><col style="width:16%"><col style="width:14%"><col style="width:20%"></colgroup><thead><tr><th>Paziente e intervento</th><th class="n">Giorno</th><th class="n">NRS</th><th class="n">Allarmi</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="v-prericovero" class="v" aria-labelledby="h-pre">
+<h2 id="h-pre">Prericovero</h2>
+<p class="note">Dalla prima visita all'intervento. La prima visita è sempre in presenza: finché non è registrata non si programmano chiamate né televisite.</p>
+<div class="grid" id="kpi-pre"></div>
+<div class="alist" id="pre-list"></div>
+</section>
+
+<section id="v-pre-scheda" class="v" aria-labelledby="pre-tit">
+<button class="btn ghost" id="b-pre-back">← Torna al prericovero</button>
+<h2 id="pre-tit"></h2>
+<p class="note" id="pre-sub"></p>
+<div class="form" id="pre-body"></div>
+<div class="card"><h3>Cronologia di oggi</h3><ul class="tl" id="pre-log"></ul></div>
+</section>
+
+<section id="v-televisite" class="v" aria-labelledby="h-tv">
+<h2 id="h-tv">Televisite</h2>
+<p class="note">Controlli in video ai giorni 14, 30 e 90, svolti dal chirurgo. L'infermiere organizza l'agenda e gestisce i problemi tecnici. Per avviare una visita scegli il ruolo Chirurgo.</p>
+<div id="tv-call"></div>
+<div class="subh">Oggi</div><div class="alist" id="tv-oggi"></div>
+<div class="subh">Prossimi giorni</div><div class="alist" id="tv-next"></div>
+<div class="subh">Concluse o non riuscite</div><div class="alist" id="tv-done"></div>
+</section>
+
+<section id="v-arruola" class="v" aria-labelledby="h-arr">
+<button class="btn ghost" data-backpaz="1">← Torna ai pazienti</button>
+<h2 id="h-arr">Nuovo arruolamento</h2>
+<p class="note">Checklist B del protocollo, da completare prima della dimissione. L'eleggibilità resta una decisione del medico: il modulo verifica solo che non manchi nulla.</p>
+<form class="form" id="f-arr" onsubmit="return false">
+<div class="card"><h3>Paziente e intervento</h3>
+<div class="two"><label class="fld"><span>Codice</span><input id="a-id" readonly></label><label class="fld"><span>Età</span><input id="a-eta" type="number" min="18" max="100" value="58" inputmode="numeric"></label></div>
+<div class="two"><label class="fld"><span>Intervento</span><select id="a-int"><option>Discectomia</option><option>Decompressione</option></select></label><label class="fld"><span>Tecnica</span><select id="a-tec"><option>Uniportale</option><option>Biportale</option></select></label></div>
+<div class="two"><label class="fld"><span>Approccio</span><select id="a-app"><option>Interlaminare</option><option>Transforaminale</option></select></label><label class="fld"><span>Decompressione</span><select id="a-dec"><option>Monolaterale</option><option>Bilaterale</option></select></label></div>
+<div class="two"><label class="fld"><span>Lesione durale</span><select id="a-dur"><option>No</option><option>Sì, &lt; 5 mm</option><option>Sì, ≥ 5 mm</option></select></label><label class="fld"><span>Rischio di recidiva</span><select id="a-ric"><option>Basso</option><option>Alto</option><option>n.a.</option></select></label></div>
+<div class="two"><label class="fld"><span>NRS gamba preoperatorio</span><input id="a-nrs" type="number" min="0" max="10" value="7" inputmode="numeric"></label><label class="fld"><span>ODI preoperatorio</span><input id="a-odi" type="number" min="0" max="100" value="44" inputmode="numeric"></label></div>
+</div>
+<div class="card"><h3>Criteri clinici</h3>
+<label class="chk"><input type="checkbox" data-req="Maggiorenne">Maggiorenne</label>
+<label class="chk"><input type="checkbox" data-req="Intervento elettivo per patologia degenerativa">Intervento elettivo per patologia degenerativa (non infezione, tumore o trauma)</label>
+<label class="chk"><input type="checkbox" data-req="Decorso regolare alla dimissione">Decorso intra e post-operatorio regolare alla dimissione</label>
+<label class="chk"><input type="checkbox" data-req="Nessuna patologia acuta o fragilità">Nessuna patologia acuta in atto né fragilità che renda imprudente il domicilio</label>
+<label class="chk"><input type="checkbox" id="a-primo">Serve un primo controllo in presenza (deficit nuovo, ferita da medicare, lesione durale da rivalutare)</label>
+</div>
+<div class="card"><h3>Tecnologia e supporto</h3>
+<label class="fld"><span>Smartphone</span><select id="a-sm"><option value="paziente">Del paziente</option><option value="caregiver">Del caregiver</option><option value="">Nessuno</option></select></label>
+<label class="chk"><input type="checkbox" data-req="Prova pratica superata">Prova pratica superata: un questionario e una foto inviati davanti all'infermiere</label>
+<label class="chk"><input type="checkbox" id="a-care">Caregiver indicato e disponibile per 90 giorni</label>
+</div>
+<div class="card"><h3>Consensi e istruzioni</h3>
+<label class="chk"><input type="checkbox" data-req="Consenso alla prestazione in telemedicina">Consenso alla prestazione in telemedicina</label>
+<label class="chk"><input type="checkbox" data-req="Consenso al trattamento dei dati">Consenso al trattamento dei dati</label>
+<label class="chk"><input type="checkbox" data-req="Segni di emergenza spiegati e consegnati">Segni di emergenza e numero 112 spiegati e consegnati per iscritto</label>
+</div>
+</form>
+<div class="status" aria-live="polite"><b id="a-stato"></b><ul id="a-manca"></ul>
+<div class="row-flex"><button class="btn pri" id="a-ok">Arruola</button>
+<select id="a-motivo" class="btn" aria-label="Motivo di non eleggibilità"><option value="clinico">Motivo: clinico</option><option value="tecnologico">Motivo: tecnologico</option><option value="sociale">Motivo: sociale</option></select>
+<button class="btn" id="a-no">Non eleggibile</button><button class="btn" id="a-rif">Rifiuta</button></div></div>
+</section>
+
+<section id="v-scheda" class="v" aria-labelledby="sc-tit">
+<button class="btn ghost" id="b-back">← Torna indietro</button>
+<h2 id="sc-tit"></h2>
+<p class="note" id="sc-sub"></p>
+<div class="grid" id="sc-kpi"></div>
+<div class="chart"><h3>Dolore alla gamba (NRS)</h3>
+<div class="legend"><span><i style="background:var(--primary)"></i>Valori del paziente</span><span><i style="background:var(--bad);height:2px"></i>Preoperatorio</span></div>
+<div class="host" id="c-pnrs"></div><div class="tip"></div></div>
+<div class="chart"><h3>ODI</h3>
+<div class="legend"><span><i style="background:var(--accent)"></i>Valori del paziente</span><span><i style="background:var(--bad);height:2px"></i>Preoperatorio</span></div>
+<div class="host" id="c-podi"></div><div class="tip"></div></div>
+<div class="card" style="margin-bottom:var(--sp-4)"><h3>Dati di arruolamento</h3><dl class="kv" id="sc-dati"></dl></div>
+<div class="card"><h3>Allarmi del paziente</h3><div id="sc-al" class="alist" style="margin-top:var(--sp-2);margin-bottom:0"></div></div>
+<div class="card" style="margin-top:var(--sp-4)"><h3>Cronologia di oggi</h3><ul class="tl" id="sc-log"></ul></div>
+</section>
+
+<section id="v-clinica" class="v" aria-labelledby="h-cli">
+<h2 id="h-cli">I pazienti recuperano come atteso?</h2>
+<p class="note">Mediane per tappa di tutti i pazienti. Giorni 1-7: dolore ogni giorno, ODI nei giorni 1, 3, 5 e 7. Il filtro tecnica non si applica a questi grafici.</p>
+<div class="chart"><h3>Dolore alla gamba (NRS 0-10)</h3>
+<div class="legend"><span><i style="background:var(--primary)"></i>Discectomia</span><span><i style="background:var(--accent)"></i>Decompressione</span></div>
+<div class="host" id="c-nrs"></div><div class="tip"></div></div>
+<div class="chart"><h3>Disabilità (ODI 0-100)</h3>
+<div class="legend"><span><i style="background:var(--primary)"></i>Discectomia</span><span><i style="background:var(--accent)"></i>Decompressione</span><span><i style="background:var(--line-strong);height:10px;vertical-align:0"></i>Giorni 1-3: nessun allarme sul solo ODI</span></div>
+<div class="host" id="c-odi"></div><div class="tip"></div></div>
+<p class="note">Soglie di riferimento a 1 anno (registro norvegese): miglioramento di almeno 3,5 punti NRS alla gamba o 20 punti ODI dopo discectomia; ODI finale ≤ 24 dopo decompressione per stenosi. Ai giorni 3-30 vanno lette con cautela.</p>
+</section>
+
+<section id="v-servizio" class="v" aria-labelledby="h-ser">
+<p class="print-head" id="print-head"></p>
+<div class="sechead"><h2 id="h-ser">Il servizio funziona?</h2><button class="btn noprint" id="b-print">Stampa report mensile</button></div>
+<p class="note">Ultimo mese completo confrontato con il mese precedente. Famiglie di indicatori delle Linee di indirizzo nazionali 2014, adattate.</p>
+<div class="grid" id="kpi-serv"></div>
+<div class="chart"><h3>Andamento mensile</h3>
+<div class="legend"><span><i style="background:var(--primary)"></i>Allarmi gestiti entro il tempo standard</span><span><i style="background:var(--accent)"></i>Ingaggio prima settimana</span></div>
+<div class="host" id="c-mesi"></div><div class="tip"></div></div>
+<div class="card funnel" id="funnel"><div class="k-lab" id="funnel-t"></div></div>
+</section>
+
+<section id="v-esiti" class="v" aria-labelledby="h-esi">
+<h2 id="h-esi">Efficacia e sicurezza</h2>
+<p class="note">Ultimi 3 mesi. Percentuali sui pazienti arruolati nello stesso periodo: con pochi arruolati, come filtrando una sola tecnica, sono instabili e vanno lette insieme ai casi.</p>
+<div class="card tablewrap"><table id="t-esiti"><colgroup><col style="width:56%"><col style="width:16%"><col style="width:28%"></colgroup><thead><tr><th>Indicatore</th><th class="n">Casi</th><th class="n">%</th></tr></thead><tbody></tbody></table></div>
+<p class="note" style="margin-top:10px">Il confronto con il follow-up convenzionale (stessi indicatori su pazienti seguiti solo in presenza) va collegato quando il servizio avrà dati reali. Senza randomizzazione resta esposto a bias di selezione.</p>
+</section>
+</main>
+</div>
+</div>
+
+<details class="defs"><summary>Definizioni e ipotesi</summary><ul>
+<li><b>Tempo standard di risposta:</b> 6 ore per priorità alta e 24 ore per priorità media, in orario di servizio. Proposta da validare: Agenas (2025) non fissa tempi numerici. I segni di emergenza non passano dalla dashboard: l'app indica al paziente di chiamare subito il 112.</li>
+<li><b>Ingaggio prima settimana:</b> pazienti che compilano almeno 4 controlli quotidiani su 7. Predice l'aderenza a 6 mesi (Brain and Spine 2026).</li>
+<li><b>Copertura:</b> arruolati sul totale degli operati nel mese. Non eleggibili e rifiuti sono mostrati a parte per misurare l'equità del servizio.</li>
+<li><b>Infezioni del sito chirurgico:</b> sorveglianza a 30 giorni (categoria laminectomia CDC/NHSN, da confermare con la codifica).</li>
+<li><b>ODI:</b> raccolto nei giorni 1, 3, 5 e 7, poi alle tappe. Nei giorni 1-3 da solo non genera allarmi; allarme se peggiora insieme al dolore alla gamba o se resta sopra il preoperatorio dopo il giorno 7.</li>
+<li><b>Rischio di recidiva alto</b> (diabete, obesità, fumo, età, lavoro pesante, alterazioni Modic): allarme di priorità alta al primo peggioramento del dolore alla gamba dal giorno 14 al 90.</li>
+<li>Applicabilità in Italia delle evidenze (registro SPINEhealthie, USA e Germania): ipotesi da verificare con un progetto pilota.</li>
+</ul></details>
+
+<details class="ds" id="ds"><summary>Design system del prototipo</summary>
+<p class="note" style="margin-top:var(--sp-2)">Token di colore, tipografia, spaziature e componenti. Il tema scuro ha una palette dedicata, non un'inversione automatica.</p>
+<h4>Colori del tema attivo e contrasto (WCAG AA: almeno 4,5:1 per il testo)</h4>
+<div class="sw" id="ds-sw"></div>
+<div class="card tablewrap" style="box-shadow:none"><table id="ds-cr"><colgroup><col style="width:32%"><col style="width:28%"><col style="width:22%"><col style="width:18%"></colgroup><thead><tr><th>Testo</th><th>Sfondo</th><th class="n">Rapporto</th><th>AA</th></tr></thead><tbody></tbody></table></div>
+<h4>Tipografia</h4>
+<div style="font-size:var(--fs-h1);font-weight:680">Titolo pagina 24</div>
+<div style="font-size:var(--fs-h2);font-weight:650">Titolo sezione 18</div>
+<div style="font-size:var(--fs-body)">Testo 15 · numeri tabulari <span class="num">0123456789</span></div>
+<div style="font-size:var(--fs-sm);color:var(--muted)">Nota 13,5 · Didascalia 12,5</div>
+<div class="k-val">30 KPI</div>
+<h4>Componenti</h4>
+<div class="row-flex"><button class="btn pri">Primario</button><button class="btn">Secondario</button><button class="btn ghost">Collegamento</button><span class="pill alta">Alta</span><span class="pill media">Media</span><span class="pill info">Informazione</span><span class="pill okp">Fatto</span></div>
+<h4>Stati (anteprima)</h4>
+<p class="note">Mostrano come la dashboard gestisce il caricamento dei dati, un errore e un elenco vuoto. Si vedono nella scheda Oggi.</p>
+<div class="row-flex"><button class="btn" data-state="loading">Simula caricamento</button><button class="btn" data-state="error">Simula errore</button><button class="btn" data-state="empty">Simula nessun allarme</button><button class="btn" data-state="normal">Torna ai dati</button></div>
+<h4>Movimento</h4>
+<p class="note" style="margin:0">Animazioni brevi (220-420 ms) all'ingresso dei grafici e al cambio di sezione. Si disattivano se nel dispositivo è attiva la riduzione del movimento.</p>
+</details>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const D = {"pazienti": [{"id": "P001", "intervento": "Decompressione", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Bilaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "6", "odi_pre": "55", "eta": "59", "data_intervento": "2026-11-06", "giorno_postop": "4"}, {"id": "P002", "intervento": "Decompressione", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Bilaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "7", "odi_pre": "50", "eta": "57", "data_intervento": "2026-08-26", "giorno_postop": "76"}, {"id": "P003", "intervento": "Decompressione", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Bilaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "7", "odi_pre": "34", "eta": "53", "data_intervento": "2026-08-30", "giorno_postop": "72"}, {"id": "P004", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "7", "odi_pre": "37", "eta": "55", "data_intervento": "2026-09-27", "giorno_postop": "44"}, {"id": "P005", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "6", "odi_pre": "57", "eta": "52", "data_intervento": "2026-10-28", "giorno_postop": "13"}, {"id": "P006", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "9", "odi_pre": "53", "eta": "62", "data_intervento": "2026-10-25", "giorno_postop": "16"}, {"id": "P007", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "6", "odi_pre": "41", "eta": "40", "data_intervento": "2026-11-01", "giorno_postop": "9"}, {"id": "P008", "intervento": "Discectomia", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "7", "odi_pre": "45", "eta": "52", "data_intervento": "2026-10-05", "giorno_postop": "36"}, {"id": "P009", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "57", "eta": "41", "data_intervento": "2026-08-16", "giorno_postop": "86"}, {"id": "P010", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "S\u00ec, < 5 mm", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "41", "eta": "38", "data_intervento": "2026-09-11", "giorno_postop": "60"}, {"id": "P011", "intervento": "Decompressione", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "7", "odi_pre": "36", "eta": "72", "data_intervento": "2026-11-02", "giorno_postop": "8"}, {"id": "P012", "intervento": "Discectomia", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "9", "odi_pre": "48", "eta": "48", "data_intervento": "2026-10-13", "giorno_postop": "28"}, {"id": "P013", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "46", "eta": "44", "data_intervento": "2026-10-23", "giorno_postop": "18"}, {"id": "P014", "intervento": "Discectomia", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "6", "odi_pre": "37", "eta": "42", "data_intervento": "2026-10-23", "giorno_postop": "18"}, {"id": "P015", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "50", "eta": "38", "data_intervento": "2026-08-14", "giorno_postop": "88"}, {"id": "P016", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "6", "odi_pre": "43", "eta": "28", "data_intervento": "2026-08-14", "giorno_postop": "88"}, {"id": "P017", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "37", "eta": "38", "data_intervento": "2026-09-12", "giorno_postop": "59"}, {"id": "P018", "intervento": "Decompressione", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "7", "odi_pre": "58", "eta": "71", "data_intervento": "2026-08-20", "giorno_postop": "82"}, {"id": "P019", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "7", "odi_pre": "43", "eta": "62", "data_intervento": "2026-09-03", "giorno_postop": "68"}, {"id": "P020", "intervento": "Discectomia", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "8", "odi_pre": "36", "eta": "31", "data_intervento": "2026-10-10", "giorno_postop": "31"}, {"id": "P021", "intervento": "Decompressione", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "7", "odi_pre": "50", "eta": "60", "data_intervento": "2026-10-24", "giorno_postop": "17"}, {"id": "P022", "intervento": "Decompressione", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "7", "odi_pre": "56", "eta": "79", "data_intervento": "2026-10-13", "giorno_postop": "28"}, {"id": "P023", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "S\u00ec, < 5 mm", "rischio_recidiva": "Basso", "nrs_pre": "6", "odi_pre": "41", "eta": "53", "data_intervento": "2026-08-16", "giorno_postop": "86"}, {"id": "P024", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "6", "odi_pre": "56", "eta": "32", "data_intervento": "2026-09-27", "giorno_postop": "44"}, {"id": "P025", "intervento": "Decompressione", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "8", "odi_pre": "41", "eta": "55", "data_intervento": "2026-10-11", "giorno_postop": "30"}, {"id": "P026", "intervento": "Discectomia", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "52", "eta": "59", "data_intervento": "2026-10-13", "giorno_postop": "28"}, {"id": "P027", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "8", "odi_pre": "45", "eta": "43", "data_intervento": "2026-09-10", "giorno_postop": "61"}, {"id": "P028", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "7", "odi_pre": "37", "eta": "54", "data_intervento": "2026-09-11", "giorno_postop": "60"}, {"id": "P029", "intervento": "Discectomia", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "7", "odi_pre": "42", "eta": "40", "data_intervento": "2026-10-16", "giorno_postop": "25"}, {"id": "P030", "intervento": "Discectomia", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "37", "eta": "43", "data_intervento": "2026-10-31", "giorno_postop": "10"}, {"id": "P031", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "40", "eta": "62", "data_intervento": "2026-11-08", "giorno_postop": "2"}, {"id": "P032", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "8", "odi_pre": "43", "eta": "31", "data_intervento": "2026-10-19", "giorno_postop": "22"}, {"id": "P033", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "57", "eta": "59", "data_intervento": "2026-10-21", "giorno_postop": "20"}, {"id": "P034", "intervento": "Decompressione", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "n.a.", "nrs_pre": "8", "odi_pre": "39", "eta": "55", "data_intervento": "2026-09-30", "giorno_postop": "41"}, {"id": "P035", "intervento": "Discectomia", "tecnica": "Uniportale", "approccio": "Transforaminale", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Alto", "nrs_pre": "7", "odi_pre": "46", "eta": "60", "data_intervento": "2026-10-30", "giorno_postop": "11"}, {"id": "P036", "intervento": "Discectomia", "tecnica": "Biportale", "approccio": "Interlaminare", "decompressione": "Monolaterale", "lesione_durale": "No", "rischio_recidiva": "Basso", "nrs_pre": "8", "odi_pre": "55", "eta": "43", "data_intervento": "2026-08-27", "giorno_postop": "75"}], "allarmi": [{"id_allarme": "A07", "paziente": "P012", "intervento": "Discectomia", "tecnica": "Biportale", "giorno_postop": "28", "tipo": "Cefalea posturale", "priorita": "Alta", "ore_aperto": "31"}, {"id_allarme": "A08", "paziente": "P031", "intervento": "Discectomia", "tecnica": "Uniportale", "giorno_postop": "2", "tipo": "Dolore alla gamba in peggioramento", "priorita": "Alta", "ore_aperto": "31"}, {"id_allarme": "A09", "paziente": "P011", "intervento": "Decompressione", "tecnica": "Uniportale", "giorno_postop": "8", "tipo": "Foto della ferita sospetta", "priorita": "Alta", "ore_aperto": "6"}, {"id_allarme": "A06", "paziente": "P026", "intervento": "Discectomia", "tecnica": "Biportale", "giorno_postop": "28", "tipo": "Dolore alla gamba in peggioramento", "priorita": "Alta", "ore_aperto": "4"}, {"id_allarme": "A04", "paziente": "P007", "intervento": "Discectomia", "tecnica": "Uniportale", "giorno_postop": "9", "tipo": "Cefalea posturale", "priorita": "Alta", "ore_aperto": "2"}, {"id_allarme": "A05", "paziente": "P035", "intervento": "Discectomia", "tecnica": "Uniportale", "giorno_postop": "11", "tipo": "Disestesia segnalata", "priorita": "Media", "ore_aperto": "40"}, {"id_allarme": "A03", "paziente": "P021", "intervento": "Decompressione", "tecnica": "Biportale", "giorno_postop": "17", "tipo": "Disestesia segnalata", "priorita": "Media", "ore_aperto": "18"}, {"id_allarme": "A02", "paziente": "P025", "intervento": "Decompressione", "tecnica": "Uniportale", "giorno_postop": "30", "tipo": "ODI sopra il preoperatorio dopo il giorno 7", "priorita": "Media", "ore_aperto": "13"}, {"id_allarme": "A01", "paziente": "P033", "intervento": "Discectomia", "tecnica": "Uniportale", "giorno_postop": "20", "tipo": "Disestesia segnalata", "priorita": "Media", "ore_aperto": "6"}], "traiettorie": [{"intervento": "Discectomia", "tappa": "Pre", "ordine": "0", "nrs_gamba_mediana": "6.5", "odi_mediana": "46"}, {"intervento": "Discectomia", "tappa": "G1", "ordine": "1", "nrs_gamba_mediana": "2.8", "odi_mediana": "42"}, {"intervento": "Discectomia", "tappa": "G2", "ordine": "2", "nrs_gamba_mediana": "2.7", "odi_mediana": ""}, {"intervento": "Discectomia", "tappa": "G3", "ordine": "3", "nrs_gamba_mediana": "2.6", "odi_mediana": "38"}, {"intervento": "Discectomia", "tappa": "G4", "ordine": "4", "nrs_gamba_mediana": "2.6", "odi_mediana": ""}, {"intervento": "Discectomia", "tappa": "G5", "ordine": "5", "nrs_gamba_mediana": "2.5", "odi_mediana": "36"}, {"intervento": "Discectomia", "tappa": "G6", "ordine": "6", "nrs_gamba_mediana": "2.4", "odi_mediana": ""}, {"intervento": "Discectomia", "tappa": "G7", "ordine": "7", "nrs_gamba_mediana": "2.4", "odi_mediana": "34"}, {"intervento": "Discectomia", "tappa": "G14", "ordine": "8", "nrs_gamba_mediana": "2.3", "odi_mediana": "28"}, {"intervento": "Discectomia", "tappa": "G30", "ordine": "9", "nrs_gamba_mediana": "2.2", "odi_mediana": "20"}, {"intervento": "Discectomia", "tappa": "G90", "ordine": "10", "nrs_gamba_mediana": "2.0", "odi_mediana": "16"}, {"intervento": "Decompressione", "tappa": "Pre", "ordine": "0", "nrs_gamba_mediana": "6.0", "odi_mediana": "40"}, {"intervento": "Decompressione", "tappa": "G1", "ordine": "1", "nrs_gamba_mediana": "3.0", "odi_mediana": "44"}, {"intervento": "Decompressione", "tappa": "G2", "ordine": "2", "nrs_gamba_mediana": "2.9", "odi_mediana": ""}, {"intervento": "Decompressione", "tappa": "G3", "ordine": "3", "nrs_gamba_mediana": "2.9", "odi_mediana": "43"}, {"intervento": "Decompressione", "tappa": "G4", "ordine": "4", "nrs_gamba_mediana": "2.8", "odi_mediana": ""}, {"intervento": "Decompressione", "tappa": "G5", "ordine": "5", "nrs_gamba_mediana": "2.8", "odi_mediana": "39"}, {"intervento": "Decompressione", "tappa": "G6", "ordine": "6", "nrs_gamba_mediana": "2.8", "odi_mediana": ""}, {"intervento": "Decompressione", "tappa": "G7", "ordine": "7", "nrs_gamba_mediana": "2.7", "odi_mediana": "36"}, {"intervento": "Decompressione", "tappa": "G14", "ordine": "8", "nrs_gamba_mediana": "2.7", "odi_mediana": "33"}, {"intervento": "Decompressione", "tappa": "G30", "ordine": "9", "nrs_gamba_mediana": "2.6", "odi_mediana": "24"}, {"intervento": "Decompressione", "tappa": "G90", "ordine": "10", "nrs_gamba_mediana": "2.6", "odi_mediana": "21"}], "kpi_mensili": [{"mese": "2025-11", "tecnica": "Uniportale", "operati": "20", "non_eleggibili": "1", "rifiuti": "1", "arruolati": "18", "allarmi": "15", "allarmi_entro_standard": "11", "ingaggio_7gg": "12", "televisite_programmate": "36", "televisite_fallite": "2", "riammissioni_90gg": "1", "accessi_ps_30gg": "2", "isc_30gg": "1", "recidive_90gg": "0", "conversioni_presenza": "2", "disestesie": "2"}, {"mese": "2025-11", "tecnica": "Biportale", "operati": "6", "non_eleggibili": "2", "rifiuti": "2", "arruolati": "2", "allarmi": "1", "allarmi_entro_standard": "1", "ingaggio_7gg": "1", "televisite_programmate": "4", "televisite_fallite": "0", "riammissioni_90gg": "1", "accessi_ps_30gg": "1", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "1", "disestesie": "2"}, {"mese": "2025-12", "tecnica": "Uniportale", "operati": "19", "non_eleggibili": "4", "rifiuti": "2", "arruolati": "13", "allarmi": "7", "allarmi_entro_standard": "5", "ingaggio_7gg": "9", "televisite_programmate": "26", "televisite_fallite": "1", "riammissioni_90gg": "0", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "0", "conversioni_presenza": "2", "disestesie": "0"}, {"mese": "2025-12", "tecnica": "Biportale", "operati": "11", "non_eleggibili": "4", "rifiuti": "3", "arruolati": "4", "allarmi": "4", "allarmi_entro_standard": "3", "ingaggio_7gg": "3", "televisite_programmate": "8", "televisite_fallite": "2", "riammissioni_90gg": "0", "accessi_ps_30gg": "2", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "1", "disestesie": "1"}, {"mese": "2026-01", "tecnica": "Uniportale", "operati": "17", "non_eleggibili": "1", "rifiuti": "2", "arruolati": "14", "allarmi": "13", "allarmi_entro_standard": "11", "ingaggio_7gg": "10", "televisite_programmate": "28", "televisite_fallite": "0", "riammissioni_90gg": "1", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "0", "conversioni_presenza": "2", "disestesie": "2"}, {"mese": "2026-01", "tecnica": "Biportale", "operati": "9", "non_eleggibili": "2", "rifiuti": "1", "arruolati": "6", "allarmi": "4", "allarmi_entro_standard": "3", "ingaggio_7gg": "4", "televisite_programmate": "12", "televisite_fallite": "1", "riammissioni_90gg": "0", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "1", "disestesie": "1"}, {"mese": "2026-02", "tecnica": "Uniportale", "operati": "17", "non_eleggibili": "1", "rifiuti": "3", "arruolati": "13", "allarmi": "7", "allarmi_entro_standard": "6", "ingaggio_7gg": "8", "televisite_programmate": "26", "televisite_fallite": "1", "riammissioni_90gg": "1", "accessi_ps_30gg": "1", "isc_30gg": "0", "recidive_90gg": "0", "conversioni_presenza": "0", "disestesie": "2"}, {"mese": "2026-02", "tecnica": "Biportale", "operati": "7", "non_eleggibili": "4", "rifiuti": "2", "arruolati": "1", "allarmi": "1", "allarmi_entro_standard": "1", "ingaggio_7gg": "1", "televisite_programmate": "2", "televisite_fallite": "1", "riammissioni_90gg": "1", "accessi_ps_30gg": "2", "isc_30gg": "1", "recidive_90gg": "1", "conversioni_presenza": "2", "disestesie": "0"}, {"mese": "2026-03", "tecnica": "Uniportale", "operati": "16", "non_eleggibili": "3", "rifiuti": "1", "arruolati": "12", "allarmi": "11", "allarmi_entro_standard": "9", "ingaggio_7gg": "8", "televisite_programmate": "24", "televisite_fallite": "0", "riammissioni_90gg": "1", "accessi_ps_30gg": "1", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "0", "disestesie": "1"}, {"mese": "2026-03", "tecnica": "Biportale", "operati": "10", "non_eleggibili": "2", "rifiuti": "2", "arruolati": "6", "allarmi": "3", "allarmi_entro_standard": "2", "ingaggio_7gg": "4", "televisite_programmate": "12", "televisite_fallite": "2", "riammissioni_90gg": "0", "accessi_ps_30gg": "1", "isc_30gg": "0", "recidive_90gg": "0", "conversioni_presenza": "2", "disestesie": "2"}, {"mese": "2026-04", "tecnica": "Uniportale", "operati": "20", "non_eleggibili": "1", "rifiuti": "2", "arruolati": "17", "allarmi": "18", "allarmi_entro_standard": "13", "ingaggio_7gg": "12", "televisite_programmate": "34", "televisite_fallite": "1", "riammissioni_90gg": "1", "accessi_ps_30gg": "2", "isc_30gg": "0", "recidive_90gg": "0", "conversioni_presenza": "3", "disestesie": "2"}, {"mese": "2026-04", "tecnica": "Biportale", "operati": "9", "non_eleggibili": "2", "rifiuti": "2", "arruolati": "5", "allarmi": "4", "allarmi_entro_standard": "3", "ingaggio_7gg": "3", "televisite_programmate": "10", "televisite_fallite": "1", "riammissioni_90gg": "0", "accessi_ps_30gg": "1", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "3", "disestesie": "1"}, {"mese": "2026-05", "tecnica": "Uniportale", "operati": "18", "non_eleggibili": "4", "rifiuti": "1", "arruolati": "13", "allarmi": "8", "allarmi_entro_standard": "6", "ingaggio_7gg": "9", "televisite_programmate": "26", "televisite_fallite": "2", "riammissioni_90gg": "1", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "1", "disestesie": "0"}, {"mese": "2026-05", "tecnica": "Biportale", "operati": "7", "non_eleggibili": "1", "rifiuti": "0", "arruolati": "6", "allarmi": "4", "allarmi_entro_standard": "3", "ingaggio_7gg": "4", "televisite_programmate": "12", "televisite_fallite": "0", "riammissioni_90gg": "1", "accessi_ps_30gg": "1", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "3", "disestesie": "1"}, {"mese": "2026-06", "tecnica": "Uniportale", "operati": "18", "non_eleggibili": "2", "rifiuti": "0", "arruolati": "16", "allarmi": "10", "allarmi_entro_standard": "8", "ingaggio_7gg": "11", "televisite_programmate": "32", "televisite_fallite": "2", "riammissioni_90gg": "1", "accessi_ps_30gg": "0", "isc_30gg": "1", "recidive_90gg": "0", "conversioni_presenza": "0", "disestesie": "1"}, {"mese": "2026-06", "tecnica": "Biportale", "operati": "7", "non_eleggibili": "4", "rifiuti": "2", "arruolati": "1", "allarmi": "1", "allarmi_entro_standard": "1", "ingaggio_7gg": "1", "televisite_programmate": "2", "televisite_fallite": "2", "riammissioni_90gg": "1", "accessi_ps_30gg": "2", "isc_30gg": "0", "recidive_90gg": "0", "conversioni_presenza": "3", "disestesie": "1"}, {"mese": "2026-07", "tecnica": "Uniportale", "operati": "19", "non_eleggibili": "2", "rifiuti": "2", "arruolati": "15", "allarmi": "16", "allarmi_entro_standard": "13", "ingaggio_7gg": "10", "televisite_programmate": "30", "televisite_fallite": "0", "riammissioni_90gg": "1", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "2", "disestesie": "2"}, {"mese": "2026-07", "tecnica": "Biportale", "operati": "6", "non_eleggibili": "2", "rifiuti": "1", "arruolati": "3", "allarmi": "1", "allarmi_entro_standard": "1", "ingaggio_7gg": "2", "televisite_programmate": "6", "televisite_fallite": "0", "riammissioni_90gg": "0", "accessi_ps_30gg": "1", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "3", "disestesie": "1"}, {"mese": "2026-08", "tecnica": "Uniportale", "operati": "15", "non_eleggibili": "2", "rifiuti": "3", "arruolati": "10", "allarmi": "9", "allarmi_entro_standard": "8", "ingaggio_7gg": "7", "televisite_programmate": "20", "televisite_fallite": "2", "riammissioni_90gg": "0", "accessi_ps_30gg": "2", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "0", "disestesie": "1"}, {"mese": "2026-08", "tecnica": "Biportale", "operati": "8", "non_eleggibili": "4", "rifiuti": "3", "arruolati": "1", "allarmi": "0", "allarmi_entro_standard": "0", "ingaggio_7gg": "1", "televisite_programmate": "2", "televisite_fallite": "1", "riammissioni_90gg": "0", "accessi_ps_30gg": "1", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "1", "disestesie": "1"}, {"mese": "2026-09", "tecnica": "Uniportale", "operati": "17", "non_eleggibili": "1", "rifiuti": "3", "arruolati": "13", "allarmi": "7", "allarmi_entro_standard": "5", "ingaggio_7gg": "9", "televisite_programmate": "26", "televisite_fallite": "1", "riammissioni_90gg": "0", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "2", "disestesie": "0"}, {"mese": "2026-09", "tecnica": "Biportale", "operati": "9", "non_eleggibili": "3", "rifiuti": "2", "arruolati": "4", "allarmi": "3", "allarmi_entro_standard": "2", "ingaggio_7gg": "3", "televisite_programmate": "8", "televisite_fallite": "1", "riammissioni_90gg": "1", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "0", "conversioni_presenza": "0", "disestesie": "1"}, {"mese": "2026-10", "tecnica": "Uniportale", "operati": "18", "non_eleggibili": "1", "rifiuti": "0", "arruolati": "17", "allarmi": "10", "allarmi_entro_standard": "9", "ingaggio_7gg": "11", "televisite_programmate": "34", "televisite_fallite": "0", "riammissioni_90gg": "0", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "1", "conversioni_presenza": "0", "disestesie": "2"}, {"mese": "2026-10", "tecnica": "Biportale", "operati": "7", "non_eleggibili": "4", "rifiuti": "2", "arruolati": "1", "allarmi": "1", "allarmi_entro_standard": "1", "ingaggio_7gg": "1", "televisite_programmate": "2", "televisite_fallite": "2", "riammissioni_90gg": "0", "accessi_ps_30gg": "0", "isc_30gg": "0", "recidive_90gg": "0", "conversioni_presenza": "0", "disestesie": "1"}]};
+const STANDARD = {Alta:6, Media:24}; // ore, proposta da validare
+const OGGI = new Date(2026,10,10);
+const MOTION = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const num = v => v===''||v==null ? null : +v;
+const pct = (a,b) => b ? Math.round(a/b*100) : null;
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const fmtMese = s => { const [y,m]=s.split('-'); return MESI[+m-1].slice(0,3)+' '+y.slice(2); };
+const meseLungo = s => { const [y,m]=s.split('-'); return MESI[+m-1]+' '+y; };
+const nf = v => String(v).replace('.',',');
+document.getElementById('oggi').textContent = OGGI.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+function el(tag, cls, text){const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e;}
+function kpi(parent, lab, val, sub, subCls){const c=el('div','card'); c.append(el('div','k-lab',lab), el('div','k-val',String(val))); if(sub){const s=el('div','k-sub',sub); if(subCls) s.classList.add(subCls); c.append(s);} parent.append(c);}
+function toast(t){const e=document.getElementById('toast'); e.textContent=t; e.style.display='block'; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display='none',2400);}
+
+// ---------- tema ----------
+function setTheme(t){ if(t==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',t);
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===t)); drawAll(true); renderDS(); if(typeof nextId!=='undefined') save(); }
+document.querySelectorAll('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.themeSet)));
+
+// ---------- dati paziente ----------
+let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return (seed-1)/2147483646;};
+const TAPPE=[1,2,3,4,5,6,7,14,30,90];
+const paz = D.pazienti.map(p=>({...p, g:+p.giorno_postop, nrs_pre:+p.nrs_pre, odi_pre:+p.odi_pre}));
+paz.forEach(p=>{ p.serie=[]; const dis=p.intervento==='Discectomia';
+  TAPPE.filter(d=>d<=p.g).forEach(d=>{ const base = dis ? 2.6-0.5*(d/90) : 2.9-0.3*(d/90);
+    const nrs = Math.max(0,Math.min(10,Math.round(base+(rnd()-0.5)*2.2))); let odi=null;
+    if([1,3,5,7,14,30,90].includes(d)){ const f = dis ? 0.9-0.55*Math.min(1,d/90) : (d<=3?1.08:0.95-0.5*Math.min(1,d/90)); odi=Math.round(p.odi_pre*f+(rnd()-0.5)*6); }
+    p.serie.push({d,nrs,odi}); }); });
+const DEMO = {id:'P037', nome:'Maria', intervento:'Decompressione', tecnica:'Uniportale', approccio:'Interlaminare', decompressione:'Monolaterale', lesione_durale:'No', rischio_recidiva:'n.a.', nrs_pre:7, odi_pre:46, eta:68, g:5, serie:[{d:1,nrs:3,odi:49},{d:2,nrs:3,odi:null},{d:3,nrs:3,odi:47},{d:4,nrs:2,odi:null}]};
+paz.push(DEMO);
+const byId = Object.fromEntries(paz.map(p=>[p.id,p]));
+const last = p => p.serie.length ? p.serie[p.serie.length-1] : null;
+
+// ---------- allarmi ----------
+let alarms = D.allarmi.map(a=>({id:a.id_allarme, paziente:a.paziente, tipo:a.tipo, priorita:a.priorita, ore:+a.ore_aperto, stato:'aperto', nuovo:false}));
+const lim = a => STANDARD[a.priorita] ?? 24;
+let chiusiOggi = 0, VIEWSTATE='normal', log=[];
+alarms.forEach(a=>{ if(a.tipo==='Foto della ferita sospetta') a.tipo='Ferita sospetta alla valutazione infermieristica: da rivedere dal chirurgo'; });
+let fotos = [...paz.filter(p=>[3,4,5,6,7,8].includes(p.g) && p.id!=='P037').slice(0,2), ...paz.filter(p=>[14,15,16,17].includes(p.g)).slice(0,1)].map((p,i)=>({id:'F'+i, paziente:p.id, g:[14,7,5,3].find(d=>d<=p.g), stato:'da valutare'}));
+let RUOLO='Infermiere';
+const ORE_TV=['09:00','09:30','10:00','10:30','11:00','11:30','12:00','14:30','15:00'];
+let tvs=[]; { let n=0; paz.forEach(p=>{ if(p.id===DEMO.id) return; [14,30,90].forEach(tp=>{ const off=tp-p.g; if(off>=-1 && off<=7){ const oggi=off<=1; tvs.push({id:'T'+n, paziente:p.id, tappa:tp, tra:oggi?0:off, ora:ORE_TV[n%ORE_TV.length], stato:oggi?'confermata':'programmata'}); n++; } }); });
+  tvs.push({id:'TD', paziente:DEMO.id, tappa:14, tra:13, ora:'10:30', stato:'programmata'}); }
+let callId=null;
+const OGGI_D=new Date(OGGI); OGGI_D.setHours(12); const GG=['dom','lun','mar','mer','gio','ven','sab'];
+const dTra=n=>{const d=new Date(OGGI_D); d.setDate(d.getDate()+n); return d;};
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseD=s=>new Date(s+'T12:00');
+const fD=d=>{ if(typeof d==='string') d=parseD(d); return GG[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1); };
+const fDL=d=>{ if(typeof d==='string') d=parseD(d); return ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'][d.getDay()]+' '+d.getDate()+' '+MESI[d.getMonth()]; };
+const traDi=s=>Math.round((parseD(s)-OGGI_D)/864e5);
+const quando=a=>(a.tra===0?'oggi':a.tra===1?'domani':fD(dTra(a.tra)))+' ore '+a.ora;
+const R_STD={farmaci:'Ramipril 5 mg',anticoag:false,allergie:false,diabete:false,fumo:false,colonna:false,aiuto:'Figlia',smart:'Da solo'};
+let pre=[
+ {id:'R01',nome:'Giorgio',eta:54,intervento:'Discectomia',tecnica:'Uniportale',livello:'L5-S1',visita:{data:'2026-11-04',fatta:true},cons:{dati:false,tele:false,int:false},anest:{data:'2026-11-17',fatta:false,cons:false},anam:{stato:'da compilare'},app:[{id:'A1',tipo:'tele',tra:0,ora:'16:00',stato:'confermata'}],data_int:null},
+ {id:'R02',eta:61,intervento:'Decompressione',tecnica:'Biportale',livello:'L4-L5',visita:{data:'2026-11-06',fatta:true},cons:{dati:true,tele:true,int:false},anest:{data:'2026-11-10',fatta:false,cons:false},anam:{stato:'inviata',r:{farmaci:'Warfarin 5 mg, ramipril 5 mg',anticoag:true,allergie:false,diabete:true,fumo:false,colonna:false,aiuto:'Moglie',smart:'Da solo'}},app:[{id:'A2',tipo:'tele',tra:0,ora:'11:00',stato:'confermata'},{id:'A3',tipo:'tv',tra:5,ora:'09:30',stato:'programmata'}],data_int:null},
+ {id:'R03',eta:47,intervento:'Discectomia',tecnica:'Uniportale',livello:'L4-L5',visita:{data:'2026-11-18',fatta:false},cons:{dati:false,tele:false,int:false},anest:{data:null,fatta:false,cons:false},anam:{stato:'da compilare'},app:[],data_int:null},
+ {id:'R04',eta:72,intervento:'Decompressione',tecnica:'Uniportale',livello:'L3-L4',visita:{data:'2026-10-28',fatta:true},cons:{dati:true,tele:true,int:true},anest:{data:'2026-11-05',fatta:true,asa:'III',esito:'Idoneo con prescrizioni',farmaci:'Continuare ramipril fino al giorno prima; smettere di fumare da subito',cons:true},anam:{stato:'validata',r:{...R_STD,fumo:true}},app:[{id:'A4',tipo:'tele',tra:-6,ora:'10:00',stato:'svolta'},{id:'A5',tipo:'tv',tra:0,ora:'12:00',stato:'confermata'}],data_int:null,prova:true},
+ {id:'R05',eta:58,intervento:'Discectomia',tecnica:'Uniportale',livello:'T10-T11',visita:{data:'2026-10-21',fatta:true},cons:{dati:true,tele:true,int:false},anest:{data:'2026-11-03',fatta:true,asa:'II',esito:'Idoneo',farmaci:'Nessuna modifica alla terapia',cons:true},anam:{stato:'validata',r:R_STD},app:[{id:'A6',tipo:'tele',tra:-9,ora:'15:00',stato:'svolta'},{id:'A7',tipo:'tv',tra:-2,ora:'10:30',stato:'svolta'}],data_int:'2026-11-26',prova:true},
+ {id:'R06',eta:66,intervento:'Decompressione',tecnica:'Biportale',livello:'L4-L5',visita:{data:'2026-10-14',fatta:true},cons:{dati:true,tele:true,int:true},anest:{data:'2026-10-30',fatta:true,asa:'II',esito:'Idoneo',farmaci:'Nessuna modifica alla terapia',cons:true},anam:{stato:'validata',r:{...R_STD,allergie:true}},app:[{id:'A8',tipo:'tele',tra:-12,ora:'09:30',stato:'svolta'},{id:'A9',tipo:'tv',tra:-5,ora:'11:00',stato:'svolta'}],data_int:'2026-11-20',prova:true}];
+const preById=()=>Object.fromEntries(pre.map(p=>[p.id,p]));
+let preId=null, preCall=null, nextApp=10, FASE='pre';
+const low1 = s => s.charAt(0).toLowerCase()+s.slice(1);
+function addLog(paz,txt){ log.push({paz, t:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}), txt}); }
+const KEY='followup-endoscopia-proto-v7';
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({alarms, fotos, tvs, pre, nextApp, fase:FASE, ruolo:RUOLO, demoSerie:DEMO.serie, nuovi:paz.filter(p=>p.nuovoArr), regNo, regRif, nextId, chiusiOggi, log, theme:document.documentElement.getAttribute('data-theme')||'auto'})); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)); if(!s) return; alarms=s.alarms; fotos=s.fotos||fotos; tvs=s.tvs||tvs; pre=s.pre||pre; nextApp=s.nextApp||nextApp; FASE=s.fase||FASE; if(s.ruolo){RUOLO=s.ruolo; document.querySelectorAll('[data-ruolo]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.ruolo===RUOLO));} DEMO.serie=s.demoSerie; s.nuovi.forEach(p=>{paz.push(p); byId[p.id]=p;}); regNo=s.regNo; regRif=s.regRif; nextId=s.nextId; chiusiOggi=s.chiusiOggi; log=s.log||[]; if(s.theme && s.theme!=='auto') setTheme(s.theme); }catch(e){} }
+
+// ---------- modalità ----------
+let firstOp=true;
+function setMode(id){
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.mode===id));
+  document.querySelectorAll('.mode').forEach(m=>m.classList.toggle('on', m.id===id));
+  if(id==='m-paz' && FASE==='pre') renderPreApp();
+  if(id==='m-op'){ if(firstOp){ firstOp=false; VIEWSTATE='loading'; render(); setTimeout(()=>{VIEWSTATE='normal'; render();}, 900);} else render(); }
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+
+// ---------- APP PAZIENTE ----------
+const ODI_DAYS=[1,3,5,7,14,30,90], FOTO_DAYS=[3,5,7,14];
+const answers={};
+function showScr(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); const ph=document.querySelector('.phone'); if(ph.getBoundingClientRect().top<0) ph.scrollIntoView({block:'start',behavior:MOTION?'smooth':'auto'});}
+function initApp(){
+  document.getElementById('ph-day').textContent='Giorno '+DEMO.g;
+  document.getElementById('d-day').textContent=DEMO.g;
+  document.getElementById('h-saluto').textContent='Buongiorno '+DEMO.nome;
+  document.getElementById('h-int').textContent=`Giorno ${DEMO.g} dopo la ${DEMO.intervento.toLowerCase()} endoscopica. Ieri il dolore alla gamba era ${DEMO.serie.filter(s=>s.d<DEMO.g).slice(-1)[0].nrs} su 10.`;
+  document.getElementById('task-odi').hidden=!ODI_DAYS.includes(DEMO.g);
+  document.getElementById('task-foto').hidden=!FOTO_DAYS.includes(DEMO.g);
+  const tc=document.getElementById('t-check'); tc.textContent='Da fare'; tc.className='pill info'; if(DEMO.serie.some(s=>s.d===DEMO.g)){tc.textContent='Fatto'; tc.className='pill okp';}
+  document.querySelectorAll('.yn').forEach(y=>{const [n,s]=y.children; n.setAttribute('aria-pressed','true'); s.setAttribute('aria-pressed','false');});
+  document.querySelectorAll('.q').forEach(q=>answers[q.dataset.q]=false);
+  const g=document.getElementById('nrs-g'), s=document.getElementById('nrs-s'), o=document.getElementById('odi');
+  g.value=DEMO.serie.filter(x=>x.d<DEMO.g).slice(-1)[0].nrs; s.value=3; o.value=44; ['g','s'].forEach(k=>document.getElementById('o-'+k).textContent=document.getElementById('nrs-'+k).value); document.getElementById('o-odi').textContent=o.value;
+  const pb=document.getElementById('ph-box'); pb.textContent='Nessuna foto'; pb.classList.remove('ok');
+  renderWeek(); tvPill(); tvChk.forEach(c=>c.checked=false); document.getElementById('tv-enter').disabled=true; showScr('s-home');
+}
+function renderWeek(){
+  const w=document.getElementById('week'); w.replaceChildren(); let done=0, due=0;
+  for(let d=1; d<=7; d++){ const s=DEMO.serie.find(x=>x.d===d); let cls='', sym=String(d);
+    if(d<DEMO.g){ due++; if(s){cls='done'; sym='✓'; done++;} else {cls='miss'; sym='!';} }
+    else if(d===DEMO.g){ if(s){cls='done'; sym='✓'; done++; due++;} else cls='today'; }
+    const c=el('div',cls); const i=el('i',null,sym); c.append(i, el('span',null,'g'+d)); c.setAttribute('aria-label','Giorno '+d+': '+(cls==='done'?'fatto':cls==='miss'?'mancato':cls==='today'?'oggi':'da fare')); w.append(c); }
+  document.getElementById('w-sum').textContent='· '+done+' controlli fatti su '+Math.max(due,1);
+}
+document.getElementById('b-prom').addEventListener('click',()=>{document.getElementById('n-ora').textContent=document.getElementById('p-ora').value; document.getElementById('notif').hidden=!document.getElementById('p-push').checked; toast('Promemoria salvato'); showScr('s-home');});
+['g','s'].forEach(k=>document.getElementById('nrs-'+k).addEventListener('input',e=>document.getElementById('o-'+k).textContent=e.target.value));
+document.getElementById('odi').addEventListener('input',e=>document.getElementById('o-odi').textContent=e.target.value);
+document.querySelectorAll('.yn').forEach(y=>{const q=y.closest('.q').dataset.q; [...y.children].forEach((b,i)=>b.addEventListener('click',()=>{y.children[0].setAttribute('aria-pressed',i===0); y.children[1].setAttribute('aria-pressed',i===1); answers[q]=i===1;}));});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{ let t=b.dataset.go; if(t==='home') t = FASE==='pre' ? 's-pre-home' : 's-home'; if(t==='next-domande') t = ODI_DAYS.includes(DEMO.g) ? 's-odi' : 's-foto'; showScr(t); }));
+document.getElementById('b-foto').addEventListener('click',()=>{const pb=document.getElementById('ph-box'); pb.textContent='Foto acquisita (simulata)'; pb.classList.add('ok');});
+document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>{ alarms=alarms.filter(a=>!a.demo); fotos=fotos.filter(f=>!f.demo); DEMO.serie=DEMO.serie.filter(s=>s.d<DEMO.g); log=log.filter(l=>l.paz!==DEMO.id); save(); initApp();}));
+document.querySelectorAll('[data-showop]').forEach(b=>b.addEventListener('click',()=>{setMode('m-op'); openTab('v-oggi');}));
+document.getElementById('b-invia').addEventListener('click',()=>{
+  const g=+document.getElementById('nrs-g').value, odi=ODI_DAYS.includes(DEMO.g)? +document.getElementById('odi').value : null;
+  const prev=last(DEMO.serie.filter? {serie:DEMO.serie.filter(s=>s.d<DEMO.g)}:DEMO).nrs;
+  DEMO.serie=DEMO.serie.filter(s=>s.d<DEMO.g); DEMO.serie.push({d:DEMO.g,nrs:g,odi});
+  const nuovi=[]; const emerg = answers.deficit||answers.sfinteri||answers.febbre;
+  if(emerg) nuovi.push({tipo:'Segno di emergenza: invitato a chiamare il 112',priorita:'Alta'});
+  if(g>=prev+2 || g>DEMO.nrs_pre) nuovi.push({tipo:'Dolore alla gamba in peggioramento',priorita:'Alta'});
+  if(answers.cefalea) nuovi.push({tipo:'Cefalea posturale',priorita:'Alta'});
+  if(answers.disestesia) nuovi.push({tipo:'Disestesia segnalata',priorita:'Media'});
+  if(answers.medicazione) nuovi.push({tipo:'Medicazione bagnata o sporca riferita dal paziente',priorita:'Alta'});
+  if(odi!=null && DEMO.g>7 && odi>DEMO.odi_pre) nuovi.push({tipo:'ODI sopra il preoperatorio dopo il giorno 7',priorita:'Media'});
+  alarms=alarms.filter(a=>!a.demo); fotos=fotos.filter(f=>!f.demo);
+  const fotoOk = FOTO_DAYS.includes(DEMO.g) && document.getElementById('ph-box').classList.contains('ok');
+  if(fotoOk) fotos.push({id:'F'+Date.now(), paziente:DEMO.id, g:DEMO.g, stato:'da valutare', demo:true, nuovo:true, med:!!answers.medicazione});
+  nuovi.forEach((n,i)=>alarms.push({id:'N'+i, paziente:DEMO.id, tipo:n.tipo, priorita:n.priorita, ore:0, stato:'aperto', nuovo:true, demo:true}));
+  log=log.filter(l=>l.paz!==DEMO.id); addLog(DEMO.id, `Controllo del giorno ${DEMO.g} inviato dall'app: ` + (nuovi.length ? nuovi.map(n=>n.tipo.toLowerCase()).join(', ') : 'nella norma') + (fotoOk ? '. Foto della ferita inviata, da valutare' : '')); save();
+  if(emerg){ showScr('s-emerg'); return; }
+  const alta=nuovi.some(n=>n.priorita==='Alta');
+  document.getElementById('f-msg').textContent = nuovi.length ? `Hai segnalato qualcosa da valutare. Un infermiere del team ti contatterà entro ${alta?STANDARD.Alta:STANDARD.Media} ore, in orario di servizio. Se peggiori o compaiono i segni di emergenza, chiama il 112.` : 'Tutto nella norma. Continua come indicato alla dimissione.';
+  document.getElementById('f-next').textContent = DEMO.g<7 ? 'Domani, giorno '+(DEMO.g+1) : 'Giorno 14';
+  const tc=document.getElementById('t-check'); tc.textContent='Fatto'; tc.className='pill okp';
+  renderWeek(); showScr('s-fatto');
+});
+
+// ---------- DASHBOARD ----------
+const K0 = D.kpi_mensili.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,(k==='mese'||k==='tecnica')?v:+v])));
+const SUMF=['operati','non_eleggibili','rifiuti','arruolati','allarmi','allarmi_entro_standard','ingaggio_7gg','televisite_programmate','televisite_fallite','riammissioni_90gg','accessi_ps_30gg','isc_30gg','recidive_90gg','conversioni_presenza','disestesie'];
+let TEC='', K=[], prevTab='v-oggi', schedaId=null;
+document.getElementById('f-tec').addEventListener('change',e=>{TEC=e.target.value; render();});
+function openTab(id){
+  document.querySelectorAll('.side-nav .nav-i[data-t]').forEach(x=>{ if(x.dataset.t===id) x.setAttribute('aria-current','page'); else x.removeAttribute('aria-current'); });
+  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id===id));
+  drawAll();
+}
+document.querySelectorAll('.side-nav .nav-i[data-t]').forEach(b=>b.addEventListener('click',()=>{prevTab=b.dataset.t; openTab(b.dataset.t);}));
+document.getElementById('b-back').addEventListener('click',()=>openTab(prevTab));
+document.getElementById('b-collapse').addEventListener('click',e=>{const op=document.getElementById('op'); const c=op.classList.toggle('collapsed'); const b=e.currentTarget; b.setAttribute('aria-expanded',!c); b.setAttribute('aria-label',c?'Espandi la barra laterale':'Comprimi la barra laterale'); b.querySelector('svg path').setAttribute('d',c?'M9 6l6 6-6 6':'M15 6l-6 6 6 6'); b.querySelector('.lab').textContent=c?'Espandi':'Comprimi'; setTimeout(()=>drawAll(),450);});
+const TV_PILL={programmata:['info','Da confermare'], confermata:['okp','Confermata'], 'da spostare':['media','Chiede di spostare'], svolta:['okp','Svolta'], 'non riuscita':['alta','Non riuscita']};
+const TV_CHECK=['Identità del paziente verificata','Consenso alla televisita confermato','Dolore e funzione rivisti con il paziente','Ferita rivista in video','Esame neurologico guidato a distanza (cammino su punte e talloni, forza, sensibilità)'];
+function tvCard(v){
+  const p=byId[v.paziente]; const d=el('div','al foto');
+  const t=el('div','t',v.ora+' · '+v.paziente); t.append(el('span','pill info','Giorno '+v.tappa), el('span','pill '+TV_PILL[v.stato][0],TV_PILL[v.stato][1]));
+  const fine = v.stato==='svolta'||v.stato==='non riuscita';
+  const m=el('div','m',p.intervento+' '+p.tecnica.toLowerCase()+(fine?'':(v.tra? ' · tra '+v.tra+(v.tra===1?' giorno':' giorni'):' · oggi'))+(v.esito?' · '+v.esito:''));
+  d.append(t,m); const acts=el('div','acts');
+  const bS=el('button','btn ghost','Scheda paziente'); bS.addEventListener('click',()=>{prevTab='v-televisite'; apriScheda(v.paziente);}); acts.append(bS);
+  if(!fine){
+    if(v.tra===0){
+      if(RUOLO==='Chirurgo'){ const b=el('button','btn pri','Avvia televisita'); b.addEventListener('click',()=>{callId=v.id; renderTV(); document.getElementById('tv-call').scrollIntoView({behavior:MOTION?'smooth':'auto',block:'start'});}); acts.append(b); }
+      const bp=el('button','btn','Problema tecnico'); bp.addEventListener('click',()=>tvFallita(v)); acts.append(bp);
+    }
+    const bm=el('button','btn','Sposta di un giorno'); bm.addEventListener('click',()=>{v.tra+=1; v.stato='programmata'; addLog(v.paziente,'Televisita del giorno '+v.tappa+' spostata di un giorno'); toast('Televisita spostata'); render();}); acts.append(bm);
+    if(v.stato==='programmata' && v.tra>0){ const bc=el('button','btn','Segna confermata'); bc.addEventListener('click',()=>{v.stato='confermata'; addLog(v.paziente,'Televisita del giorno '+v.tappa+' confermata per telefono'); render();}); acts.append(bc); }
+  }
+  d.append(acts); return d;
+}
+function tvFallita(v){ v.stato='non riuscita'; v.esito='problema tecnico, paziente da richiamare al telefono e riprogrammare'; if(callId===v.id) callId=null; addLog(v.paziente,'Televisita del giorno '+v.tappa+' non riuscita per problema tecnico: richiamare e riprogrammare'); toast('Televisita non riuscita: da riprogrammare'); render(); }
+function renderTV(){
+  const list=tvs.filter(v=>!TEC||byId[v.paziente].tecnica===TEC).sort((a,b)=>(a.tra-b.tra)||a.ora.localeCompare(b.ora));
+  const fine=v=>v.stato==='svolta'||v.stato==='non riuscita';
+  const fill=(id,arr,title,text)=>{const h=document.getElementById(id); h.replaceChildren(); if(!arr.length) h.append(emptyState(ICON_EMPTY,title,text)); arr.forEach(v=>h.append(tvCard(v)));};
+  fill('tv-oggi', list.filter(v=>v.tra===0&&!fine(v)), 'Nessuna televisita da fare oggi', 'Le visite di oggi sono concluse oppure non ce ne sono in agenda.');
+  fill('tv-next', list.filter(v=>v.tra>0&&!fine(v)), 'Nessuna televisita nei prossimi giorni', 'Le visite compaiono qui quando un paziente si avvicina al giorno 14, 30 o 90.');
+  fill('tv-done', list.filter(fine), 'Ancora nessuna', 'Qui trovi le visite svolte e quelle non riuscite, con l\'esito.');
+  pre.filter(p=>!TEC||p.tecnica===TEC).forEach(p=>p.app.filter(a=>a.tra>=0&&a.stato!=='svolta'&&a.stato!=='non riuscita').forEach(a=>{
+    const h=document.getElementById(a.tra===0?'tv-oggi':'tv-next'); const em=h.querySelector('.empty'); if(em) em.remove();
+    const d=el('div','al foto'); const tt=el('div','t',a.ora+' · '+p.id); tt.append(el('span','pill info','Prericovero'), el('span','pill '+(a.stato==='confermata'?'okp':'info'), a.stato==='confermata'?'Confermata':'Da confermare'));
+    d.append(tt, el('div','m',(a.tipo==='tele'?'Teleassistenza infermieristica':'Televisita con il chirurgo')+' · '+p.intervento.toLowerCase()+' '+p.tecnica.toLowerCase()+(a.tra?' · '+fD(dTra(a.tra)):' · oggi')));
+    const ac=el('div','acts'); const b=el('button','btn ghost','Apri prericovero'); b.addEventListener('click',()=>apriPre(p.id)); ac.append(b); d.append(ac); h.append(d); }));
+  const host=document.getElementById('tv-call'); host.replaceChildren();
+  const v=tvs.find(x=>x.id===callId); if(!v) return;
+  const p=byId[v.paziente], l=last(p), lo=[...p.serie].reverse().find(s=>s.odi!=null), nAl=alarms.filter(a=>a.paziente===p.id&&a.stato!=='chiuso').length;
+  const c=el('div','card tvcall'); c.append(el('h3',null,'Televisita in corso · '+p.id+' · giorno '+v.tappa));
+  c.append(el('p','note',p.intervento+' '+p.tecnica.toLowerCase()+', '+p.eta+' anni. Il video è simulato.'));
+  const dl=el('dl','kv'); [['NRS gamba', (l?l.nrs:'—')+' (preoperatorio '+p.nrs_pre+')'],['ODI',(lo?lo.odi:'—')+' (preoperatorio '+p.odi_pre+')'],['Allarmi aperti',String(nAl)],['Lesione durale',p.lesione_durale]].forEach(([a,b])=>dl.append(el('dt',null,a),el('dd',null,b))); c.append(dl);
+  const boxes=TV_CHECK.map(txt=>{const lb=el('label','chk'); const i=el('input'); i.type='checkbox'; lb.append(i, document.createTextNode(txt)); c.append(lb); return i;});
+  const fe=el('label','fld'); fe.style.marginTop='12px'; fe.append(el('span',null,'Esito')); const se=el('select'); ['Prosegue il follow-up da remoto','Serve una visita in presenza'].concat(v.tappa===90?['Percorso concluso']:[]).forEach(o=>se.append(new Option(o))); fe.append(se); c.append(fe);
+  const fn=el('label','fld'); fn.append(el('span',null,'Nota per il referto (facoltativa)')); const ni=el('input'); ni.type='text'; fn.append(ni); c.append(fn);
+  const st=el('p','note','Per chiudere servono almeno identità e consenso.'); c.append(st);
+  const row=el('div','row-flex'); const bk=el('button','btn pri','Chiudi e genera il referto'); bk.disabled=true;
+  boxes.forEach(b=>b.addEventListener('change',()=>{bk.disabled=!(boxes[0].checked&&boxes[1].checked);}));
+  bk.addEventListener('click',()=>{ const fatti=TV_CHECK.filter((x,i)=>i>1&&boxes[i].checked).map(x=>low1(x.split(' (')[0])); v.stato='svolta'; v.esito=low1(se.value);
+    addLog(p.id,'Referto della televisita del giorno '+v.tappa+' (chirurgo). Esito: '+low1(se.value)+'. Eseguito: '+(fatti.length?fatti.join(', '):'solo colloquio')+(ni.value.trim()?'. Nota: '+ni.value.trim():''));
+    callId=null; toast('Televisita chiusa, referto registrato'); render(); });
+  const bx=el('button','btn','Interrompi: problema tecnico'); bx.addEventListener('click',()=>tvFallita(v));
+  row.append(bk,bx); c.append(row); host.append(c);
+}
+// app paziente: appuntamento e demo della chiamata
+const tvD = () => tvs.find(v=>v.id==='TD');
+function tvPill(){ const v=tvD(), e=document.getElementById('tv-pill'); if(!v) return; const m={programmata:['info','Da confermare'],confermata:['okp','Confermata'],'da spostare':['media','Richiesta inviata']}[v.stato]||['info',TV_PILL[v.stato][1]]; e.className='pill '+m[0]; e.textContent=m[1]; }
+document.getElementById('tv-conf').addEventListener('click',()=>{const v=tvD(); v.stato='confermata'; addLog(DEMO.id,'Televisita del giorno 14 confermata dal paziente nell\'app'); save(); tvPill(); toast('Televisita confermata');});
+document.getElementById('tv-sposta').addEventListener('click',()=>{const v=tvD(); v.stato='da spostare'; addLog(DEMO.id,'Il paziente chiede di spostare la televisita del giorno 14'); save(); tvPill(); toast('Richiesta inviata al team');});
+const tvChk=[...document.querySelectorAll('.tvchk')]; tvChk.forEach(c=>c.addEventListener('change',()=>{document.getElementById('tv-enter').disabled=!tvChk.every(x=>x.checked);}));
+document.getElementById('tv-enter').addEventListener('click',()=>showScr('s-tv-wait'));
+let tvInt=null;
+function tvStop(){ clearInterval(tvInt); tvInt=null; }
+document.getElementById('tv-start').addEventListener('click',()=>{ let s=0; const e=document.getElementById('tv-timer'); e.textContent='00:00'; tvStop(); tvInt=setInterval(()=>{s++; e.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000); showScr('s-tv-call'); });
+['tv-mic','tv-cam'].forEach(id=>document.getElementById(id).addEventListener('click',e=>{const b=e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!=='true');}));
+document.getElementById('tv-end').addEventListener('click',()=>{tvStop(); showScr('s-tv-end');});
+document.getElementById('tv-prob2').addEventListener('click',tvStop);
+
+// ================= PRERICOVERO =================
+const yes = q => document.querySelector('[data-q='+q+'] .yn').children[1].getAttribute('aria-pressed')==='true';
+const appOf = (p,tipo) => p.app.filter(a=>a.tipo===tipo).slice(-1)[0];
+function flags(r){ if(!r) return []; const f=[]; if(r.anticoag) f.push('Anticoagulanti o antiaggreganti: sospensione da decidere con chirurgo e anestesista'); if(r.allergie) f.push('Allergie riferite: da verificare'); if(r.diabete) f.push('Diabete: da segnalare all\'anestesista'); if(r.smart && r.smart!=='Da solo') f.push('Smartphone con aiuto: coinvolgere il caregiver nella prova pratica'); return f; }
+function nCons(p){ return (p.cons.dati?1:0)+(p.cons.tele?1:0)+(p.cons.int?1:0); }
+function preManca(p){ const m=[]; if(!p.visita.fatta) m.push('Prima visita in presenza'); if(!p.cons.dati||!p.cons.tele) m.push('Consensi dati e telemedicina'); if(!p.cons.int) m.push('Consenso informato all\'intervento firmato in presenza'); if(p.anam.stato!=='validata') m.push('Anamnesi validata dall\'infermiere'); if(!p.anest.fatta) m.push('Visita anestesiologica in presenza'); else if(p.anest.esito==='Non idoneo, servono accertamenti') m.push('Idoneità anestesiologica'); if(!p.anest.cons) m.push('Consenso anestesiologico firmato'); if(!p.data_int) m.push('Data dell\'intervento'); return m; }
+function preSteps(p){
+  const te=appOf(p,'tele'), tv=appOf(p,'tv');
+  const appTxt=(a,none)=> !a ? none : a.stato==='svolta' ? 'Svolta '+fD(dTra(a.tra)) : a.stato==='non riuscita' ? 'Non riuscita, da riprogrammare' : quando(a)+(a.stato==='confermata'?'':' · da confermare');
+  return [
+   {k:'Prima visita in presenza', ok:p.visita.fatta, txt:(p.visita.fatta?'Svolta ':'Fissata ')+fD(p.visita.data), short:p.visita.fatta?'Visita ✓':'Visita '+fD(p.visita.data)},
+   {k:'Consensi', ok:nCons(p)===3, txt:nCons(p)+' su 3'+(p.cons.int?'':' · informato da firmare in presenza'), short:'Consensi '+nCons(p)+'/3'},
+   {k:'Anamnesi', ok:p.anam.stato==='validata', txt:{'da compilare':'Da compilare','inviata':'Inviata dal paziente, da validare','validata':'Validata dall\'infermiere'}[p.anam.stato], short:'Anamnesi: '+{'da compilare':'da compilare','inviata':'da validare','validata':'✓'}[p.anam.stato]},
+   {k:'Teleassistenza infermieristica', pk:'Chiamata con l\'infermiere', ok:te&&te.stato==='svolta', txt:appTxt(te,'Da programmare'), short:'Infermiere: '+(te?(te.stato==='svolta'?'✓':te.stato==='non riuscita'?'da riprogrammare':quando(te)):'da programmare')},
+   {k:'Visita anestesiologica in presenza', pk:'Visita con l\'anestesista', ok:p.anest.fatta&&p.anest.esito!=='Non idoneo, servono accertamenti', txt:p.anest.fatta?(p.anest.esito+' · '+fD(p.anest.data)+(p.anest.farmaci?' · Farmaci: '+low1(p.anest.farmaci):'')):(p.anest.data?'Fissata '+fD(p.anest.data):'Da fissare'), short:'Anestesista: '+(p.anest.fatta?(p.anest.esito==='Non idoneo, servono accertamenti'?'accertamenti':'✓'):(p.anest.data?fD(p.anest.data):'da fissare'))},
+   {k:'Televisita con il chirurgo', ok:tv&&tv.stato==='svolta', txt:appTxt(tv,'Da programmare'), short:'Chirurgo: '+(tv?(tv.stato==='svolta'?'✓':tv.stato==='non riuscita'?'da riprogrammare':quando(tv)):'da programmare')},
+   {k:'Intervento', ok:!!p.data_int, txt:p.data_int?fDL(p.data_int):'Data da fissare', short:'Intervento: '+(p.data_int?fD(p.data_int):'da fissare')}];
+}
+function renderPre(){
+  const list=pre.filter(p=>!TEC||p.tecnica===TEC);
+  const ko=document.getElementById('kpi-pre'); ko.replaceChildren();
+  kpi(ko,'In prericovero',list.length,'pazienti in attesa di intervento');
+  kpi(ko,'Prima visita da fare',list.filter(p=>!p.visita.fatta).length,'in presenza');
+  kpi(ko,'Anamnesi da validare',list.filter(p=>p.visita.fatta&&p.anam.stato!=='validata').length,'teleassistenza infermieristica');
+  kpi(ko,'Visite anestesiologiche da fare',list.filter(p=>p.visita.fatta&&!p.anest.fatta).length,'in presenza');
+  kpi(ko,'Pronti per l\'intervento',list.filter(p=>!preManca(p).length).length,'tutti i requisiti completi');
+  const box=document.getElementById('pre-list'); box.replaceChildren();
+  if(!list.length) box.append(emptyState(ICON_EMPTY,'Nessun paziente in prericovero','Con questo filtro non ci sono pazienti in attesa di intervento.'));
+  list.forEach(p=>{
+    const ok=!preManca(p).length; const d=el('div','al foto pre'+(ok?' ready':!p.visita.fatta?' wait':''));
+    const tt=el('div','t',p.id+' · '+p.intervento+' '+p.tecnica.toLowerCase()+' '+p.livello); if(ok) tt.append(el('span','pill okp','Pronto'));
+    d.append(tt, el('div','m',p.eta+' anni'+(flags(p.anam.r).length?' · '+flags(p.anam.r).length+(flags(p.anam.r).length===1?' segnalazione':' segnalazioni')+' in anamnesi':'')));
+    const s=el('div','stp'); preSteps(p).forEach(x=>s.append(el('span','pill '+(x.ok?'okp':'info'),x.short))); d.append(s);
+    const a=el('div','acts'); const b=el('button','btn pri','Apri'); b.addEventListener('click',()=>apriPre(p.id)); a.append(b); d.append(a); box.append(d);
+  });
+}
+function apriPre(id){ preId=id; preCall=null; document.querySelectorAll('.side-nav .nav-i[data-t]').forEach(x=>x.toggleAttribute('aria-current',x.dataset.t==='v-prericovero')); document.querySelectorAll('.side-nav .nav-i[aria-current]').forEach(x=>x.setAttribute('aria-current','page')); document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-pre-scheda')); renderPreScheda(); window.scrollTo(0,0); }
+document.getElementById('b-pre-back').addEventListener('click',()=>{prevTab='v-prericovero'; openTab('v-prericovero');});
+function prow(lab,val,cls){ const r=el('div','prow'); r.append(el('span',null,lab), el('span','pill '+cls,val)); return r; }
+function card(title){ const c=el('div','card'); c.append(el('h3',null,title)); return c; }
+function onlyRole(r){ return el('p','note','Azione riservata al ruolo '+r+'.'); }
+function progForm(p,tipo,label){
+  const w=el('div'); if(!p.visita.fatta){ w.append(el('p','note','Si potrà programmare dopo la prima visita in presenza.')); return w; }
+  const two=el('div','two'); const f1=el('label','fld'); f1.append(el('span',null,'Data')); const di=el('input'); di.type='date'; di.value=isoD(dTra(tipo==='tele'?1:3)); f1.append(di);
+  const f2=el('label','fld'); f2.append(el('span',null,'Ora')); const so=el('select'); ORE_TV.forEach(o=>so.append(new Option(o))); f2.append(so); two.append(f1,f2); w.append(two);
+  const b=el('button','btn pri',label); b.addEventListener('click',()=>{ const tr=traDi(di.value); if(isNaN(tr)||tr<0){toast('Scegli una data da oggi in poi'); return;} p.app.push({id:'A'+(nextApp++),tipo,tra:tr,ora:so.value,stato:'programmata'}); addLog(p.id,(tipo==='tele'?'Teleassistenza infermieristica':'Televisita con il chirurgo')+' programmata per '+fD(dTra(tr))+' ore '+so.value); toast('Appuntamento programmato'); render(); });
+  w.append(b); return w;
+}
+function renderPreScheda(){
+  const p=preById()[preId]; if(!p) return;
+  document.getElementById('pre-tit').textContent=p.id+(p.nome?' · '+p.nome:'')+' · prericovero';
+  document.getElementById('pre-sub').textContent=p.intervento+' endoscopica '+p.tecnica.toLowerCase()+' '+p.livello+' · '+p.eta+' anni · ruolo attuale: '+RUOLO;
+  const body=document.getElementById('pre-body'); body.replaceChildren();
+  // 1 visita
+  const c1=card('1. Prima visita in presenza');
+  c1.append(prow(fDL(p.visita.data), p.visita.fatta?'Svolta':'Da svolgere', p.visita.fatta?'okp':'info'));
+  c1.append(el('p','note','La prima visita non può essere una televisita.'));
+  if(!p.visita.fatta){
+    const f=el('label','fld'); f.append(el('span',null,'Data della visita')); const di=el('input'); di.type='date'; di.value=p.visita.data; f.append(di); c1.append(f);
+    const r=el('div','row-flex'); const bm=el('button','btn','Sposta la data'); bm.addEventListener('click',()=>{ p.visita.data=di.value; addLog(p.id,'Prima visita in presenza spostata a '+fD(di.value)); render(); }); r.append(bm);
+    if(RUOLO==='Chirurgo'){ const bf=el('button','btn pri','Registra visita svolta'); bf.addEventListener('click',()=>{ p.visita.fatta=true; p.visita.data=isoD(OGGI_D); addLog(p.id,'Prima visita in presenza svolta dal chirurgo'); toast('Visita registrata'); render(); }); r.append(bf); }
+    c1.append(r); if(RUOLO!=='Chirurgo') c1.append(onlyRole('Chirurgo per registrare la visita svolta'));
+  }
+  body.append(c1);
+  // 2 consensi
+  const c2=card('2. Consensi');
+  c2.append(prow('Trattamento dei dati', p.cons.dati?'Raccolto':'Da raccogliere', p.cons.dati?'okp':'info'));
+  c2.append(prow('Prestazioni in telemedicina', p.cons.tele?'Raccolto':'Da raccogliere', p.cons.tele?'okp':'info'));
+  c2.append(prow('Informato all\'intervento (in presenza)', p.cons.int?'Firmato':'Da firmare', p.cons.int?'okp':'info'));
+  c2.append(prow('Anestesiologico (in presenza)', p.anest.cons?'Firmato':'Da firmare', p.anest.cons?'okp':'info'));
+  const r2=el('div','row-flex'); r2.style.marginTop='10px';
+  if(!p.cons.dati||!p.cons.tele){ const b=el('button','btn','Segna raccolti su carta'); b.addEventListener('click',()=>{p.cons.dati=p.cons.tele=true; addLog(p.id,'Consensi al trattamento dei dati e alla telemedicina raccolti su carta'); render();}); r2.append(b); }
+  if(!p.cons.int){ if(RUOLO==='Chirurgo'&&p.visita.fatta){ const b=el('button','btn pri','Registra consenso informato firmato'); b.addEventListener('click',()=>{p.cons.int=true; addLog(p.id,'Consenso informato all\'intervento firmato in presenza con il chirurgo'); toast('Consenso registrato'); render();}); r2.append(b); } }
+  c2.append(r2); if(!p.cons.int && RUOLO!=='Chirurgo') c2.append(onlyRole('Chirurgo per il consenso informato')); if(!p.anest.cons) c2.append(el('p','note','Il consenso anestesiologico si registra nella visita anestesiologica.'));
+  body.append(c2);
+  // 3 anamnesi + teleassistenza
+  const c3=card('3. Anamnesi e teleassistenza infermieristica'); const r=p.anam.r;
+  c3.append(prow('Anamnesi', {'da compilare':'Da compilare','inviata':'Da validare','validata':'Validata'}[p.anam.stato], p.anam.stato==='validata'?'okp':'info'));
+  if(r){ const dl=el('dl','kv'); [['Farmaci',r.farmaci||'Nessuno indicato'],['Anticoagulanti',r.anticoag?'Sì':'No'],['Allergie',r.allergie?'Sì':'No'],['Diabete',r.diabete?'Sì':'No'],['Fumo',r.fumo?'Sì':'No'],['Interventi alla colonna',r.colonna?'Sì':'No'],['Aiuto a casa',r.aiuto||'Non indicato'],['Smartphone',r.smart]].forEach(([a,b])=>dl.append(el('dt',null,a),el('dd',null,b))); c3.append(dl); flags(r).forEach(f=>c3.append(el('div','flag',f))); }
+  else c3.append(el('p','note','Il paziente non l\'ha ancora compilata: se serve la raccogli durante la chiamata.'));
+  const te=appOf(p,'tele');
+  if(te && te.stato!=='svolta' && te.stato!=='non riuscita'){
+    c3.append(prow('Chiamata: '+quando(te), te.stato==='confermata'?'Confermata':'Da confermare', te.stato==='confermata'?'okp':'info'));
+    if(preCall===te.id) c3.append(nurseCall(p,te));
+    else { const rr=el('div','row-flex'); rr.style.marginTop='10px';
+      if(RUOLO==='Infermiere' && te.tra===0){ const b=el('button','btn pri','Avvia teleassistenza'); b.addEventListener('click',()=>{preCall=te.id; renderPreScheda();}); rr.append(b); }
+      const bm=el('button','btn','Sposta di un giorno'); bm.addEventListener('click',()=>{te.tra++; te.stato='programmata'; addLog(p.id,'Teleassistenza spostata a '+fD(dTra(te.tra))); render();}); rr.append(bm); c3.append(rr);
+      if(RUOLO!=='Infermiere') c3.append(onlyRole('Infermiere per svolgere la chiamata')); }
+  } else if(p.anam.stato!=='validata'){ if(te&&te.stato==='non riuscita') c3.append(el('p','note','Ultima chiamata non riuscita: riprogramma.')); c3.append(progForm(p,'tele','Programma la teleassistenza')); }
+  else if(te) c3.append(prow('Chiamata', 'Svolta '+fD(dTra(te.tra)), 'okp'));
+  body.append(c3);
+  // 3b visita anestesiologica
+  const ca=card('4. Visita anestesiologica in presenza'); const an=p.anest;
+  ca.append(el('p','note','Valutazione preoperatoria e vie aeree: si svolge in presenza, di solito nella giornata di prericovero con gli esami.'));
+  ca.append(prow(an.data?fDL(an.data):'Data da fissare', an.fatta?an.esito:'Da svolgere', an.fatta?(an.esito==='Non idoneo, servono accertamenti'?'alta':'okp'):'info'));
+  if(an.fatta){ const dl=el('dl','kv'); [['Classe ASA',an.asa],['Indicazioni sui farmaci',an.farmaci||'Nessuna']].forEach(([a,b])=>dl.append(el('dt',null,a),el('dd',null,b))); ca.append(dl); }
+  else if(!p.visita.fatta) ca.append(el('p','note','Si fissa dopo la prima visita con il chirurgo.'));
+  else {
+    flags(p.anam.r).filter(f=>/Anticoag|Allergie|Diabete/.test(f)).forEach(f=>ca.append(el('div','flag',f)));
+    if(p.anam.stato!=='validata') ca.append(el('p','note','Anamnesi infermieristica non ancora validata.'));
+    const f=el('label','fld'); f.append(el('span',null,'Data della visita')); const di=el('input'); di.type='date'; di.value=an.data||isoD(dTra(3)); f.append(di); ca.append(f);
+    const rr=el('div','row-flex'); const bm=el('button','btn',an.data?'Sposta la data':'Fissa la data'); bm.addEventListener('click',()=>{ an.data=di.value; addLog(p.id,'Visita anestesiologica in presenza fissata per '+fD(di.value)); render(); }); rr.append(bm);
+    if(RUOLO==='Anestesista' && an.data && preCall!=='AN'){ const bv=el('button','btn pri','Registra visita svolta'); bv.addEventListener('click',()=>{preCall='AN'; renderPreScheda();}); rr.append(bv); }
+    ca.append(rr);
+    if(preCall==='AN') ca.append(anestForm(p));
+    else if(RUOLO!=='Anestesista') ca.append(onlyRole('Anestesista per registrare la visita'));
+  }
+  body.append(ca);
+  // 4 televisita chirurgo
+  const c4=card('5. Televisita con il chirurgo'); const tv=appOf(p,'tv');
+  c4.append(el('p','note','Visita successiva alla prima: esami, anamnesi validata, conferma dell\'indicazione e data dell\'intervento.'));
+  if(tv && tv.stato!=='svolta' && tv.stato!=='non riuscita'){
+    c4.append(prow(quando(tv), tv.stato==='confermata'?'Confermata':'Da confermare', tv.stato==='confermata'?'okp':'info'));
+    if(preCall===tv.id) c4.append(surgCall(p,tv));
+    else { const rr=el('div','row-flex'); rr.style.marginTop='10px';
+      if(RUOLO==='Chirurgo' && tv.tra===0){ const b=el('button','btn pri','Avvia televisita'); b.addEventListener('click',()=>{preCall=tv.id; renderPreScheda();}); rr.append(b); }
+      const bm=el('button','btn','Sposta di un giorno'); bm.addEventListener('click',()=>{tv.tra++; tv.stato='programmata'; addLog(p.id,'Televisita spostata a '+fD(dTra(tv.tra))); render();}); rr.append(bm); c4.append(rr);
+      if(RUOLO!=='Chirurgo') c4.append(onlyRole('Chirurgo per svolgere la televisita')); }
+  } else if(tv && tv.stato==='svolta') c4.append(prow('Svolta '+fD(dTra(tv.tra)), tv.esito||'Svolta', 'okp'));
+  else { if(tv&&tv.stato==='non riuscita') c4.append(el('p','note','Ultima televisita non riuscita: riprogramma.')); c4.append(progForm(p,'tv','Programma la televisita')); }
+  body.append(c4);
+  // 5 intervento
+  const c5=card('6. Intervento'); const m=preManca(p);
+  c5.append(prow(p.data_int?fDL(p.data_int):'Data da fissare', m.length?'Mancano '+m.length:'Pronto', m.length?'info':'okp'));
+  if(m.length){ const ul=el('ul'); ul.style.cssText='margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--muted)'; m.forEach(x=>ul.append(el('li',null,x))); c5.append(ul); }
+  const ba=el('button','btn pri','Dopo l\'intervento: arruola nel follow-up'); ba.style.marginTop='10px'; ba.disabled=!!m.length; ba.addEventListener('click',()=>arruolaDaPre(p)); c5.append(ba);
+  c5.append(el('p','note','Porta età, intervento, tecnica, consensi e prova pratica nel modulo di arruolamento.'));
+  body.append(c5);
+  const ul=document.getElementById('pre-log'); ul.replaceChildren(); const ev=log.filter(l=>l.paz===p.id);
+  if(!ev.length){ const li=el('li'); li.style.display='block'; li.style.color='var(--muted)'; li.textContent='Nessuna azione registrata oggi.'; ul.append(li); }
+  ev.slice().reverse().forEach(l=>{ const li=el('li'); li.append(el('time',null,l.t), el('span',null,l.txt)); ul.append(li); });
+}
+function anestForm(p){
+  const w=el('div','precall'); w.append(el('b',null,'Esito della visita anestesiologica'));
+  const two=el('div'); two.style.marginTop='8px';
+  const f1=el('label','fld'); f1.append(el('span',null,'Classe ASA')); const sa=el('select'); ['I','II','III','IV'].forEach(o=>sa.append(new Option(o))); sa.value='II'; f1.append(sa);
+  const f2=el('label','fld'); f2.append(el('span',null,'Esito')); const se=el('select'); ['Idoneo','Idoneo con prescrizioni','Non idoneo, servono accertamenti'].forEach(o=>se.append(new Option(o))); f2.append(se);
+  two.append(f1,f2); w.append(two);
+  const f3=el('label','fld'); f3.append(el('span',null,'Indicazioni sui farmaci per il paziente')); const fi=el('input'); fi.type='text'; fi.placeholder=p.anam.r&&p.anam.r.anticoag?'Per esempio: sospendere il warfarin 5 giorni prima, con terapia ponte':'Per esempio: nessuna modifica alla terapia'; f3.append(fi); w.append(f3);
+  const lb=el('label','chk'); const ci=el('input'); ci.type='checkbox'; lb.append(ci,document.createTextNode('Consenso anestesiologico firmato in presenza')); w.append(lb);
+  const r=el('div','row-flex'); r.style.marginTop='10px'; const ok=el('button','btn pri','Registra'); const an=el('button','btn','Annulla');
+  ok.addEventListener('click',()=>{ Object.assign(p.anest,{data:isoD(OGGI_D),fatta:true,asa:sa.value,esito:se.value,farmaci:fi.value.trim(),cons:ci.checked}); preCall=null;
+    addLog(p.id,'Visita anestesiologica in presenza svolta. ASA '+sa.value+', esito: '+low1(se.value)+(fi.value.trim()?'. Farmaci: '+fi.value.trim():'')+(ci.checked?'. Consenso anestesiologico firmato':'')); toast('Visita anestesiologica registrata'); render(); });
+  an.addEventListener('click',()=>{preCall=null; renderPreScheda();});
+  r.append(ok,an); w.append(r); return w;
+}
+const NURSE_CHECK=['Identità del paziente verificata','Farmaci riconciliati con il paziente','Anticoagulanti e antiaggreganti segnalati a chirurgo e anestesista','Allergie verificate','Caregiver disponibile per la dimissione e i 90 giorni','Istruzioni preoperatorie spiegate (digiuno, igiene, cosa portare)','Prova pratica dell\'app superata (un questionario e una foto)'];
+function callBox(title){ const w=el('div','precall'); w.append(el('b',null,title)); w.append(el('p','note','Video simulato.')); return w; }
+function nurseCall(p,a){
+  const w=callBox('Teleassistenza in corso');
+  const bx=NURSE_CHECK.map(t=>{const lb=el('label','chk'); const i=el('input'); i.type='checkbox'; lb.append(i,document.createTextNode(t)); w.append(lb); return i;});
+  const fn=el('label','fld'); fn.style.marginTop='10px'; fn.append(el('span',null,'Nota (facoltativa)')); const ni=el('input'); ni.type='text'; fn.append(ni); w.append(fn);
+  w.append(el('p','note','Per validare servono identità e farmaci riconciliati.'));
+  const r=el('div','row-flex'); const ok=el('button','btn pri','Valida anamnesi e chiudi'); ok.disabled=true;
+  bx.forEach(b=>b.addEventListener('change',()=>{ok.disabled=!(bx[0].checked&&bx[1].checked);}));
+  ok.addEventListener('click',()=>{ a.stato='svolta'; p.anam.stato='validata'; if(!p.anam.r) p.anam.r={...R_STD,farmaci:'Raccolti in chiamata'}; p.prova=bx[6].checked; preCall=null;
+    const fatti=NURSE_CHECK.filter((x,i)=>bx[i].checked).map(low1);
+    addLog(p.id,'Teleassistenza infermieristica svolta, anamnesi validata. Eseguito: '+fatti.join(', ')+(ni.value.trim()?'. Nota: '+ni.value.trim():'')); toast('Anamnesi validata'); render(); });
+  const ko=el('button','btn','Interrompi: problema tecnico'); ko.addEventListener('click',()=>{a.stato='non riuscita'; preCall=null; addLog(p.id,'Teleassistenza non riuscita per problema tecnico: richiamare e riprogrammare'); render();});
+  r.append(ok,ko); w.append(r); return w;
+}
+function surgCall(p,a){
+  const w=callBox('Televisita in corso');
+  const CK=['Identità del paziente verificata','Esami preoperatori rivisti','Anamnesi infermieristica rivista','Indicazione all\'intervento confermata con il paziente'];
+  const bx=CK.map(t=>{const lb=el('label','chk'); const i=el('input'); i.type='checkbox'; lb.append(i,document.createTextNode(t)); w.append(lb); return i;});
+  if(!p.cons.tele) w.append(el('div','flag','Manca il consenso alla telemedicina: raccoglilo prima di proseguire.'));
+  w.append(el('p','note','Anestesista: '+(p.anest.fatta?p.anest.esito+', ASA '+p.anest.asa:'visita non ancora svolta')+'.'));
+  const two=el('div'); two.style.marginTop='10px';
+  const fe=el('label','fld'); fe.append(el('span',null,'Esito')); const se=el('select'); ['Indicazione confermata','Serve una nuova visita in presenza','Intervento non indicato'].forEach(o=>se.append(new Option(o))); fe.append(se);
+  const fd=el('label','fld'); fd.append(el('span',null,'Data dell\'intervento')); const di=el('input'); di.type='date'; di.value=p.data_int||isoD(dTra(10)); fd.append(di);
+  two.append(fe,fd); w.append(two);
+  se.addEventListener('change',()=>{fd.hidden=se.selectedIndex!==0; chk();});
+  const r=el('div','row-flex'); const ok=el('button','btn pri','Chiudi e registra'); ok.disabled=true;
+  function chk(){ ok.disabled=!(bx[0].checked && p.cons.tele && (se.selectedIndex!==0 || traDi(di.value)>0)); }
+  bx.forEach(b=>b.addEventListener('change',chk)); di.addEventListener('input',chk);
+  ok.addEventListener('click',()=>{ a.stato='svolta'; a.esito=se.value; preCall=null; if(se.selectedIndex===0) p.data_int=di.value;
+    addLog(p.id,'Televisita con il chirurgo svolta. Esito: '+low1(se.value)+(se.selectedIndex===0?'. Intervento fissato per '+fDL(di.value):'')); toast('Televisita registrata'); render(); });
+  const ko=el('button','btn','Interrompi: problema tecnico'); ko.addEventListener('click',()=>{a.stato='non riuscita'; preCall=null; addLog(p.id,'Televisita pre-intervento non riuscita per problema tecnico: riprogrammare'); render();});
+  r.append(ok,ko); w.append(r); return w;
+}
+function arruolaDaPre(p){
+  openArr(); document.getElementById('a-eta').value=p.eta; document.getElementById('a-int').value=p.intervento; document.getElementById('a-tec').value=p.tecnica;
+  document.querySelectorAll('#f-arr [data-req]').forEach(c=>{ const k=c.dataset.req; if(k==='Maggiorenne'||k.startsWith('Consenso')||(k==='Prova pratica superata'&&p.prova)) c.checked=true; });
+  checkArr(); toast('Dati presi dal prericovero di '+p.id);
+}
+// app paziente: fase prima dell'intervento
+const PA=()=>preById()['R01'];
+function renderPreApp(){
+  const p=PA(); document.getElementById('pre-saluto').textContent='Buongiorno '+p.nome;
+  document.getElementById('pre-int').textContent='Ti prepariamo alla '+p.intervento.toLowerCase()+' endoscopica '+p.livello+'. Ecco i passi prima dell\'intervento.';
+  const box=document.getElementById('pre-steps'); box.replaceChildren();
+  preSteps(p).forEach(s=>{ const d=el('div','task'); const l=el('div'); l.append(el('b',null,s.pk||s.k), el('span',null,s.txt)); d.append(l, el('span','pill '+(s.ok?'okp':'info'), s.ok?'Fatto':'Da fare')); box.append(d); });
+  const cta=document.getElementById('pre-cta'); cta.replaceChildren();
+  const btn=(txt,go,pri)=>{const b=el('button','big'+(pri?'':' sec'),txt); b.addEventListener('click',go); cta.append(b);};
+  if(!p.cons.dati||!p.cons.tele) btn('Leggi e accetta i consensi',()=>{document.querySelectorAll('.pcons').forEach(c=>c.checked=false); document.getElementById('pre-cons-ok').disabled=true; showScr('s-pre-cons');},true);
+  if(p.anam.stato==='da compilare') btn('Compila l\'anamnesi',()=>showScr('s-pre-anam'),!cta.children.length);
+  const te=appOf(p,'tele'); if(te && te.tra===0 && te.stato!=='svolta' && te.stato!=='non riuscita') btn('Entra nella chiamata con l\'infermiere (demo)',()=>{tvTexts(); showScr('s-tv-pre');},!cta.children.length);
+}
+function tvTexts(){ const pr=FASE==='pre'; document.querySelectorAll('.tv-who').forEach(e=>e.textContent=pr?'L\'infermiere':'Il chirurgo'); document.querySelector('.tv-tit').textContent=pr?'Chiamata in corso':'Televisita in corso'; document.getElementById('tv-end-txt').textContent=pr?'L\'infermiere completa la tua anamnesi e ti indica i prossimi passi.':'Riceverai il referto del chirurgo. Continua i controlli come indicato.'; }
+const pcons=[...document.querySelectorAll('.pcons')]; pcons.forEach(c=>c.addEventListener('change',()=>{document.getElementById('pre-cons-ok').disabled=!pcons.every(x=>x.checked);}));
+document.getElementById('pre-cons-ok').addEventListener('click',()=>{ const p=PA(); p.cons.dati=p.cons.tele=true; addLog(p.id,'Consensi al trattamento dei dati e alla telemedicina accettati dal paziente nell\'app'); save(); renderPreApp(); showScr('s-pre-home'); toast('Consensi registrati'); });
+document.getElementById('pre-anam-ok').addEventListener('click',()=>{ const p=PA(); p.anam={stato:'inviata', r:{farmaci:document.getElementById('pa-farm').value.trim(), anticoag:yes('pa-anticoag'), allergie:yes('pa-allergie'), diabete:yes('pa-diabete'), fumo:yes('pa-fumo'), colonna:yes('pa-colonna'), aiuto:document.getElementById('pa-aiuto').value.trim(), smart:document.getElementById('pa-smart').value}}; addLog(p.id,'Anamnesi inviata dal paziente nell\'app'); save(); renderPreApp(); showScr('s-pre-home'); toast('Anamnesi inviata'); });
+function setFase(f){ FASE=f; document.querySelectorAll('[data-fase]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fase===f));
+  document.querySelectorAll('.side-pre').forEach(e=>e.hidden=f!=='pre'); document.querySelectorAll('.side-post').forEach(e=>e.hidden=f==='pre');
+  document.getElementById('ph-day').textContent = f==='pre' ? 'Prima dell\'intervento' : 'Giorno '+DEMO.g; tvTexts();
+  if(f==='pre'){ renderPreApp(); showScr('s-pre-home'); } else showScr('s-home'); save(); }
+document.querySelectorAll('[data-fase]').forEach(b=>b.addEventListener('click',()=>setFase(b.dataset.fase)));
+
+let regNo={clinico:0,tecnologico:0,sociale:0}, regRif=0, nextId=38;
+function regText(){const n=regNo.clinico+regNo.tecnologico+regNo.sociale; document.getElementById('reg-oggi').textContent = (n||regRif) ? `Registrati su questo dispositivo: ${n} ${n===1?'non eleggibile':'non eleggibili'} (clinico ${regNo.clinico}, tecnologico ${regNo.tecnologico}, sociale ${regNo.sociale}) e ${regRif} ${regRif===1?'rifiuto':'rifiuti'}. Entrano negli indicatori di copertura.` : '';}
+function openArr(){ document.getElementById('f-arr').reset(); document.getElementById('a-id').value='P0'+nextId; document.querySelectorAll('.side-nav .nav-i[data-t]').forEach(x=>x.removeAttribute('aria-current')); document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-arruola')); checkArr(); window.scrollTo(0,0); }
+function checkArr(){
+  const manca=[...document.querySelectorAll('#f-arr [data-req]')].filter(c=>!c.checked).map(c=>c.dataset.req);
+  const sm=document.getElementById('a-sm').value; if(!sm) manca.push('Smartphone del paziente o del caregiver');
+  if(sm==='caregiver' && !document.getElementById('a-care').checked) manca.push('Caregiver indicato (lo smartphone è del caregiver)');
+  const eta=+document.getElementById('a-eta').value; if(eta<18) manca.push('Età di almeno 18 anni');
+  const primo=document.getElementById('a-primo').checked;
+  const st=document.getElementById('a-stato'), ul=document.getElementById('a-manca'); ul.replaceChildren();
+  manca.forEach(m=>ul.append(el('li',null,m)));
+  st.textContent = manca.length ? (manca.length===1 ? 'Manca 1 voce per arruolare' : `Mancano ${manca.length} voci per arruolare`) : (primo ? 'Pronto: il follow-up da remoto partirà dopo il primo controllo in presenza' : 'Pronto per l\'arruolamento');
+  st.className = manca.length ? 'warnc' : 'good';
+  document.getElementById('a-ok').disabled = manca.length>0;
+}
+document.getElementById('f-arr').addEventListener('input',checkArr); document.getElementById('f-arr').addEventListener('change',checkArr);
+document.getElementById('b-arruola').addEventListener('click',openArr);
+document.querySelectorAll('[data-backpaz]').forEach(b=>b.addEventListener('click',()=>{prevTab='v-pazienti'; openTab('v-pazienti');}));
+document.getElementById('a-ok').addEventListener('click',()=>{
+  const v=id=>document.getElementById(id).value; const id=v('a-id');
+  const p={id, intervento:v('a-int'), tecnica:v('a-tec'), approccio:v('a-app'), decompressione:v('a-dec'), lesione_durale:v('a-dur').replace('&lt;','<'), rischio_recidiva:v('a-int')==='Decompressione'?'n.a.':v('a-ric'), nrs_pre:+v('a-nrs'), odi_pre:+v('a-odi'), eta:+v('a-eta'), g:0, serie:[], nuovoArr:true, primo:document.getElementById('a-primo').checked};
+  paz.push(p); byId[id]=p; nextId++; addLog(id,'Arruolato nel follow-up da remoto'+(p.primo?', con primo controllo in presenza':'')); toast('Paziente '+id+' arruolato'); render(); apriScheda(id);
+});
+function registra(tipo){ if(tipo==='rifiuto') regRif++; else regNo[document.getElementById('a-motivo').value]++; nextId++; toast(tipo==='rifiuto'?'Rifiuto registrato':'Non eleggibilità registrata'); regText(); save(); prevTab='v-pazienti'; openTab('v-pazienti'); }
+document.getElementById('a-no').addEventListener('click',()=>registra('no'));
+document.getElementById('a-rif').addEventListener('click',()=>registra('rifiuto'));
+
+function apriScheda(id){schedaId=id; renderScheda(); document.querySelectorAll('.side-nav .nav-i[data-t]').forEach(x=>x.removeAttribute('aria-current')); document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-scheda')); drawAll(); window.scrollTo(0,0);}
+
+const ICON_OK='<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="var(--ok-soft)"/><path d="M17 29l7 7 15-16" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_EMPTY='<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="var(--primary-soft)"/><path d="M18 22h20M18 29h20M18 36h12" stroke="var(--primary)" stroke-width="3.5" stroke-linecap="round"/></svg>';
+function emptyState(icon, title, text, btnText, onClick){const d=el('div','empty'); d.insertAdjacentHTML('afterbegin',icon); d.append(el('b',null,title), el('p',null,text)); if(btnText){const b=el('button','btn',btnText); b.addEventListener('click',onClick); d.append(b);} return d;}
+function skelCards(host,n){host.replaceChildren(); for(let i=0;i<n;i++){const c=el('div','card shimmer'); c.append(el('div','skel-line'),el('div','skel-big'),el('div','skel-line')); c.firstChild.style.width='60%'; c.lastChild.style.width='80%'; host.append(c);}}
+function skelList(host,n){host.replaceChildren(); for(let i=0;i<n;i++){const c=el('div','card shimmer'); c.append(el('div','skel-line'),el('div','skel-line')); c.firstChild.style.width='70%'; c.lastChild.style.width='45%'; host.append(c);}}
+
+function alarmCard(a, withActs, inScheda){
+  const p=byId[a.paziente];
+  const d=el('div','al'+(a.priorita==='Alta'?' alta':'')+(a.nuovo?' nuovo':''));
+  const t=el('div','t',a.tipo); t.append(el('span','pill '+(a.priorita==='Alta'?'alta':'media'),a.priorita));
+  if(a.nuovo) t.append(el('span','pill info', a.orig==='foto' ? 'Dalla valutazione della foto' : "Nuovo dall'app"));
+  const m=el('div','m',a.paziente+' · '+p.intervento+' '+p.tecnica.toLowerCase()+' · giorno '+p.g);
+  if(a.stato==='in carico'){m.append(document.createTextNode(' · ')); m.append(el('span','stato','In carico'));}
+  if(a.stato==='chiuso'){m.append(document.createTextNode(' · ')); m.append(el('span','stato','Chiuso: '+low1(a.esito)));}
+  const h=el('div','h'); h.append(el('b',a.stato!=='chiuso'&&a.ore>lim(a)?'over':null,a.ore+' h'), document.createTextNode(a.stato==='chiuso'?'chiuso':'in attesa'));
+  d.append(t,h,m);
+  if(withActs && a.stato!=='chiuso'){
+    const acts=el('div','acts');
+    if(!inScheda){const bS=el('button','btn ghost','Scheda paziente'); bS.addEventListener('click',()=>apriScheda(a.paziente)); acts.append(bS);}
+    if(a.stato==='aperto'){const b=el('button','btn pri','Prendi in carico'); b.addEventListener('click',()=>{a.stato='in carico'; addLog(a.paziente,'Preso in carico: '+a.tipo.toLowerCase()); toast('Allarme preso in carico'); render(); if(schedaId) renderScheda();}); acts.append(b);}
+    else { const ni=el('input','note-in'); ni.type='text'; ni.placeholder='Nota di chiusura (facoltativa)'; ni.setAttribute('aria-label','Nota di chiusura'); acts.append(ni);
+      ['Rassicurato','Visita in presenza','Inviato in PS'].forEach(es=>{const b=el('button','btn','Chiudi: '+low1(es)); b.addEventListener('click',()=>{a.stato='chiuso'; a.esito=es; a.nuovo=false; chiusiOggi++; addLog(a.paziente,'Chiuso ('+low1(es)+'): '+a.tipo.toLowerCase()+(ni.value.trim()?'. Nota: '+ni.value.trim():'')); toast('Allarme chiuso: '+low1(es)); render(); if(schedaId) renderScheda();}); acts.append(b);}); }
+    d.append(acts);
+  }
+  return d;
+}
+
+function render(){
+  save();
+  const pz = paz.filter(p=>!TEC||p.tecnica===TEC);
+  let al = alarms.filter(a=>a.stato!=='chiuso' && (!TEC||byId[a.paziente].tecnica===TEC)).sort((a,b)=>(b.nuovo-a.nuovo)||((a.priorita!=='Alta')-(b.priorita!=='Alta'))||(b.ore-a.ore));
+  if(VIEWSTATE==='empty') al=[];
+  const mesi=[...new Set(K0.map(r=>r.mese))];
+  K = mesi.map(m=>{const rs=K0.filter(r=>r.mese===m&&(!TEC||r.tecnica===TEC)); const o={mese:m}; SUMF.forEach(f=>o[f]=rs.reduce((s,r)=>s+r[f],0)); return o;});
+  K.forEach(r=>{r.copertura=pct(r.arruolati,r.operati); r.ingaggio=pct(r.ingaggio_7gg,r.arruolati); r.risposta=pct(r.allarmi_entro_standard,r.allarmi); r.fallite=pct(r.televisite_fallite,r.televisite_programmate);});
+  const L=K[K.length-1], P=K[K.length-2];
+  const etTec = TEC ? ' (tecnica '+TEC.toLowerCase()+')' : '';
+  const sett1=pz.filter(p=>p.g<=7).length, oltre=al.filter(a=>a.ore>lim(a)).length, alta=al.filter(a=>a.priorita==='Alta').length;
+  const fp = VIEWSTATE==='empty' ? [] : fotos.filter(f=>f.stato==='da valutare' && (!TEC||byId[f.paziente].tecnica===TEC)).sort((a,b)=>(!!b.nuovo)-(!!a.nuovo));
+  const nAct = al.length + fp.length;
+  document.getElementById('nav-badge').textContent = nAct || ''; document.getElementById('nav-badge').hidden = !nAct;
+  const fw=document.getElementById('foto-wrap'); fw.hidden = VIEWSTATE==='loading' || VIEWSTATE==='error' || !fp.length;
+  document.getElementById('foto-h').textContent='Foto della ferita da valutare ('+fp.length+')';
+  const fb=document.getElementById('foto-box'); fb.replaceChildren();
+  fp.forEach(f=>{ const p=byId[f.paziente]; const chi = f.g<=7 ? 'Chirurgo' : 'Infermiere'; const mio = chi===RUOLO;
+    const d=el('div','al foto'+(f.nuovo?' nuovo':''));
+    const tt=el('div','t','Foto del giorno '+f.g); tt.append(el('span','pill '+(chi==='Chirurgo'?'media':'info'),'Valuta: '+chi.toLowerCase()));
+    if(f.nuovo) tt.append(el('span','pill info',"Nuova dall'app")); if(f.med) tt.append(el('span','pill alta','Medicazione bagnata o sporca'));
+    const m=el('div','m',f.paziente+' · '+p.intervento+' '+p.tecnica.toLowerCase());
+    const acts=el('div','acts'); const da = chi==='Chirurgo' ? 'dal chirurgo' : "dall'infermiere";
+    if(!mio){ acts.append(el('span','m','In attesa della valutazione '+(chi==='Chirurgo'?'del chirurgo':"dell'infermiere")+'.')); }
+    else {
+      const b1=el('button','btn','Regolare'); b1.addEventListener('click',()=>{f.stato='regolare'; addLog(f.paziente,'Foto della ferita del giorno '+f.g+' valutata '+da+': regolare'); toast('Foto valutata: regolare'); render();});
+      const b2=el('button','btn pri', chi==='Chirurgo' ? 'Sospetta: apri allarme' : 'Sospetta: avvisa il chirurgo');
+      b2.addEventListener('click',()=>{f.stato='sospetta'; alarms.push({id:'W'+f.id, paziente:f.paziente, tipo: chi==='Chirurgo' ? 'Ferita sospetta alla valutazione del chirurgo' : 'Ferita sospetta alla valutazione infermieristica: da rivedere dal chirurgo', priorita:'Alta', ore:0, stato:'aperto', nuovo:true, orig:'foto', demo:!!f.demo}); addLog(f.paziente,'Foto della ferita del giorno '+f.g+' valutata '+da+': sospetta'+(chi==='Chirurgo'?'':', chirurgo avvisato')); toast(chi==='Chirurgo'?'Allarme aperto':'Chirurgo avvisato'); render();});
+      acts.append(b1,b2); }
+    d.append(tt, el('div','thumb','Foto (simulata)'), m, acts); fb.append(d); });
+  const ko=document.getElementById('kpi-oggi'), box=document.getElementById('allarmi'), tk=document.getElementById('takeaway');
+  if(VIEWSTATE==='loading'){ skelCards(ko,4); skelList(box,4); tk.textContent='Caricamento dei dati…'; skelCards(document.getElementById('kpi-serv'),4); drawAll(); return; }
+  if(VIEWSTATE==='error'){ ko.replaceChildren(); box.replaceChildren(); const e=el('div','empty'); e.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="var(--bad-soft)"/><path d="M28 17v14M28 38v1" stroke="var(--bad)" stroke-width="4" stroke-linecap="round"/></svg>'); e.append(el('b',null,'Impossibile caricare gli allarmi'), el('p',null,'La piattaforma non risponde. I dati già inviati dai pazienti non vanno persi. Se il problema continua, avvisa il centro servizi e controlla i pazienti della prima settimana per telefono.')); const r=el('button','btn pri','Riprova'); r.addEventListener('click',()=>{VIEWSTATE='loading'; render(); setTimeout(()=>{VIEWSTATE='normal'; render();},700);}); e.append(r); box.append(e); tk.textContent='Dati non disponibili.'; drawAll(); return; }
+  ko.replaceChildren();
+  kpi(ko,'Pazienti in follow-up', pz.length, sett1+' nella prima settimana');
+  kpi(ko,'Allarmi da gestire', al.length, alta+' ad alta priorità', alta?'badc':null);
+  kpi(ko,'Oltre il tempo standard', oltre, 'limite '+STANDARD.Alta+' h alta, '+STANDARD.Media+' h media', oltre?'badc':'good');
+  kpi(ko,'Chiusi oggi', chiusiOggi, 'da te, su questo dispositivo');
+  { const tvO=tvs.filter(v=>v.tra===0 && (!TEC||byId[v.paziente].tecnica===TEC)); kpi(ko,'Televisite di oggi', tvO.length, tvO.filter(v=>v.stato==='svolta').length+' svolte'); }
+  box.replaceChildren();
+  if(!al.length) box.append(emptyState(ICON_OK,'Nessun allarme da gestire','Tutti i pazienti hanno controlli nella norma o già valutati. I nuovi allarmi compariranno qui appena un paziente invia un controllo.','Vedi i pazienti in follow-up',()=>{prevTab='v-pazienti'; openTab('v-pazienti');}));
+  al.forEach(a=>box.append(alarmCard(a,true)));
+  renderTV(); renderPre(); if(preId && document.getElementById('v-pre-scheda').classList.contains('on')) renderPreScheda(); regText();
+  const tb0=document.querySelector('#t-paz tbody'); tb0.replaceChildren();
+  if(!pz.length){const tr=el('tr'); const td=el('td'); td.colSpan=4; td.append(emptyState(ICON_EMPTY,'Nessun paziente','Nessun paziente in follow-up con questo filtro.')); tr.append(td); tb0.append(tr);}
+  pz.slice().sort((a,b)=>a.g-b.g).forEach(p=>{const tr=el('tr','click'); tr.tabIndex=0; const n=alarms.filter(a=>a.paziente===p.id&&a.stato!=='chiuso').length; const l=last(p);
+    const c1=el('td'); const idb=el('b',null,p.id+(p.id===DEMO.id?' (demo)':'')+(p.nuovoArr?' (nuovo)':'')); c1.append(idb, el('span','cell-sub',p.intervento+' '+p.tecnica.toLowerCase()));
+    tr.append(c1, el('td','n',String(p.g)), el('td','n',l?String(l.nrs):'—'), el('td','n'+(n?' badc':''),String(n)));
+    tr.addEventListener('click',()=>apriScheda(p.id)); tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); apriScheda(p.id);}}); tb0.append(tr);});
+  function delta(cur,prev,hb){if(cur==null||prev==null) return ['confronto non disponibile',null]; const d=cur-prev; if(!d) return ['invariato vs '+fmtMese(P.mese),null]; return [(d>0?'▲ +':'▼ ')+d+' punti vs '+fmtMese(P.mese), ((d>0)===hb)?'good':'badc'];}
+  const ks=document.getElementById('kpi-serv'); ks.replaceChildren();
+  [['Copertura','copertura',true],['Ingaggio prima settimana','ingaggio',true],['Allarmi in tempo','risposta',true],['Televisite fallite','fallite',false]].forEach(([lab,k,hb])=>{const [s,c]=delta(L[k],P[k],hb); kpi(ks,lab+' · '+fmtMese(L.mese), L[k]==null?'—':L[k]+'%', s, c);});
+  tk.textContent=`Oggi ${al.length} allarmi da gestire${etTec}, ${oltre} oltre il tempo standard. A ${meseLungo(L.mese)} il ${L.ingaggio ?? 'n.d.'}% dei pazienti è rimasto attivo nella prima settimana e il ${L.risposta ?? 'n.d.'}% degli allarmi è stato gestito in tempo.`;
+  const fu=document.getElementById('funnel'); fu.querySelectorAll('.row').forEach(r=>r.remove());
+  document.getElementById('funnel-t').textContent='Dagli operati agli arruolati · '+meseLungo(L.mese)+etTec;
+  [['Operati',L.operati,''],['Non eleggibili',L.non_eleggibili,'out'],['Rifiuti',L.rifiuti,'out'],['Arruolati',L.arruolati,'']].forEach(([lab,v,c])=>{const r=el('div','row'); const b=el('div','bar '+c); b.style.width=(L.operati?v/L.operati*100:0)+'%'; const w=el('div'); w.append(b); const n=el('div','num',String(v)); n.style.textAlign='right'; r.append(el('div',null,lab),w,n); fu.append(r);});
+  const U=K.slice(-3); const arr3=U.reduce((s,r)=>s+r.arruolati,0);
+  const tb=document.querySelector('#t-esiti tbody'); tb.replaceChildren();
+  [['Riammissioni','riammissioni_90gg','90 giorni'],['Accessi in pronto soccorso','accessi_ps_30gg','30 giorni'],['Infezioni del sito chirurgico','isc_30gg','30 giorni'],['Recidive di ernia','recidive_90gg','90 giorni'],['Disestesie segnalate','disestesie','90 giorni'],['Conversioni in visita in presenza','conversioni_presenza','90 giorni']].forEach(([lab,k,w])=>{
+    const n=U.reduce((s,r)=>s+r[k],0); const tr=el('tr'); const c=el('td',null,lab); c.append(el('span','cell-sub','entro '+w)); tr.append(c, el('td','n',String(n)), el('td','n',arr3?(n/arr3*100).toFixed(1).replace('.',',')+'%':'—')); tb.append(tr);});
+  const trT=el('tr'); const cT=el('td',null,'Arruolati nel periodo'); cT.append(el('span','cell-sub',U.map(r=>fmtMese(r.mese)).join(', '))); trT.append(cT,el('td','n',String(arr3)),el('td','n','')); trT.style.color='var(--muted)'; tb.append(trT);
+  drawAll();
+}
+
+function renderScheda(){
+  const p=byId[schedaId]; const l=last(p);
+  document.getElementById('sc-tit').textContent=`${p.id}${p.id===DEMO.id?' · paziente demo':''} · ${p.intervento} ${p.tecnica.toLowerCase()}`;
+  document.getElementById('sc-sub').textContent= p.g===0 ? `${p.eta} anni · arruolato oggi, dimissione in giornata${p.primo?' · primo controllo in presenza, poi follow-up da remoto':' · primo controllo da remoto domani'}` : `${p.eta} anni · giorno ${p.g} dopo l'intervento`;
+  const k=document.getElementById('sc-kpi'); k.replaceChildren();
+  const dG = l ? l.nrs - p.nrs_pre : null;
+  kpi(k,'NRS gamba, ultimo', l?l.nrs:'—', dG==null?'':(dG>0?'+':'')+dG+' rispetto al preoperatorio ('+p.nrs_pre+')', dG!=null&&dG<=-3.5?'good':(dG>0?'badc':null));
+  const lo=[...p.serie].reverse().find(s=>s.odi!=null);
+  kpi(k,'ODI, ultimo', lo?lo.odi:'—', lo?('preoperatorio '+p.odi_pre+(lo.d<=3?' · giorni 1-3: nessun allarme':'')):'', lo&&lo.d>7&&lo.odi>p.odi_pre?'badc':null);
+  const comp=p.serie.filter(s=>s.d<=7).length, att=Math.min(p.g,7);
+  if(att===0) kpi(k,'Controlli prima settimana','—','inizia domani'); else kpi(k,'Controlli prima settimana', comp+' su '+att, comp>=Math.min(4,att)?'ingaggio adeguato':'ingaggio basso', comp>=Math.min(4,att)?'good':'badc');
+  const dl=document.getElementById('sc-dati'); dl.replaceChildren();
+  [['Tecnica',p.tecnica],['Approccio',p.approccio],['Decompressione',p.decompressione],['Lesione durale',p.lesione_durale],['Rischio di recidiva',p.rischio_recidiva],['NRS gamba preoperatorio',p.nrs_pre],['ODI preoperatorio',p.odi_pre]].forEach(([a,b])=>{dl.append(el('dt',null,a), el('dd',null,String(b)));});
+  const box=document.getElementById('sc-al'); box.replaceChildren();
+  const pa=alarms.filter(a=>a.paziente===p.id);
+  if(!pa.length) box.append(emptyState(ICON_OK,'Nessun allarme','Questo paziente non ha mai generato allarmi.'));
+  pa.forEach(a=>box.append(alarmCard(a,true,true)));
+  const ul=document.getElementById('sc-log'); ul.replaceChildren();
+  const ev=log.filter(l=>l.paz===p.id);
+  if(!ev.length){ const li=el('li'); li.style.display='block'; li.style.color='var(--muted)'; li.textContent='Nessuna azione registrata oggi.'; ul.append(li); }
+  ev.slice().reverse().forEach(l=>{ const li=el('li'); const tm=el('time',null,l.t); li.append(tm, el('span',null,l.txt)); ul.append(li); });
+}
+
+// ---------- grafici ----------
+const NS='http://www.w3.org/2000/svg';
+function svgEl(t,a){const e=document.createElementNS(NS,t); for(const k in a) e.setAttribute(k,a[k]); return e;}
+function chartState(host){ if(VIEWSTATE==='loading'){host.innerHTML=''; const s=el('div','skel-block shimmer'); host.append(s); return true;}
+  if(VIEWSTATE==='error'){host.innerHTML=''; const e=el('div','err'); e.append(el('b',null,'Grafico non disponibile'), el('span',null,'I dati non sono stati caricati.')); host.append(e); return true;} return false;}
+function lineChart(host, cats, series, opt){
+  if(chartState(host)) return;
+  const animate = MOTION && !host.dataset.drawn; host.dataset.drawn='1';
+  host.innerHTML=''; const W=Math.max(280,host.clientWidth||320), H=opt.h||200;
+  const maxT=Math.max(...opt.ticks.map(v=>String(opt.tf?opt.tf(v):v).length)), m={l:10+maxT*7,r:14,t:12,b:24};
+  const s=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':opt.aria}); host.append(s);
+  const x=i=>m.l+(cats.length>1?(i/(cats.length-1)):0.5)*(W-m.l-m.r), y=v=>H-m.b-(v-opt.min)/(opt.max-opt.min)*(H-m.t-m.b);
+  if(opt.band){const [a,b]=opt.band; s.append(svgEl('rect',{x:x(a)-4,y:m.t,width:x(b)-x(a)+8,height:H-m.t-m.b,fill:'var(--surface-2)',rx:4}));}
+  opt.ticks.forEach(v=>{s.append(svgEl('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:'var(--line)'})); const t=svgEl('text',{x:m.l-6,y:y(v)+4,'text-anchor':'end'}); t.textContent=opt.tf?opt.tf(v):v; s.append(t);});
+  if(opt.ref!=null) s.append(svgEl('line',{x1:m.l,x2:W-m.r,y1:y(opt.ref),y2:y(opt.ref),stroke:'var(--bad)','stroke-dasharray':'4 4','stroke-width':1.5}));
+  const maxC=Math.max(...cats.map(c=>c.length)), fit=Math.max(2,Math.floor((W-m.l-m.r)/(maxC*7+14))), every=Math.ceil(cats.length/fit);
+  const show=[]; cats.forEach((c,i)=>{ if(i%every===0) show.push(i); }); const lastI=cats.length-1; if(show[show.length-1]!==lastI){ if(lastI-show[show.length-1]<every && show.length>1) show.pop(); show.push(lastI); }
+  show.forEach(i=>{ const t=svgEl('text',{x:x(i),y:H-6,'text-anchor':cats.length===1?'middle':(i===0?'start':(i===lastI?'end':'middle'))}); t.textContent=cats[i]; s.append(t);});
+  const tip=host.parentNode.querySelector('.tip'); const ends=[];
+  series.forEach(se=>{
+    const pts=se.values.map((v,i)=>v==null?null:[x(i),y(v),v,i]).filter(Boolean); if(!pts.length) return;
+    if(pts.length>1){ const path=svgEl('path',{d:'M'+pts.map(p=>p[0]+','+p[1]).join('L'),fill:'none',stroke:se.color,'stroke-width':2.4,'stroke-linejoin':'round','stroke-linecap':'round'}); s.append(path);
+      if(animate){ const len=path.getTotalLength(); path.style.strokeDasharray=len; path.style.strokeDashoffset=len; requestAnimationFrame(()=>{path.style.transition='stroke-dashoffset 700ms cubic-bezier(.2,.7,.2,1)'; path.style.strokeDashoffset=0;}); } }
+    pts.forEach((p,j)=>{const c=svgEl('circle',{cx:p[0],cy:p[1],r:3.4,fill:se.color,stroke:'var(--surface)','stroke-width':1.5}); if(animate){c.style.opacity=0; c.style.transition=`opacity 200ms ${200+j*30}ms`; requestAnimationFrame(()=>c.style.opacity=1);} s.append(c);
+      const hit=svgEl('circle',{cx:p[0],cy:p[1],r:12,fill:'transparent',tabindex:0}); hit.style.cursor='pointer';
+      const sh=()=>{tip.textContent=`${se.name} · ${cats[p[3]]}: ${opt.vf?opt.vf(p[2]):p[2]}`; tip.style.display='block'; const hr=host.getBoundingClientRect(), pr=host.parentNode.getBoundingClientRect(); const sc=hr.width/W; const lx=hr.left-pr.left+p[0]*sc, ly=hr.top-pr.top+p[1]*sc-38; tip.style.left=Math.min(Math.max(4,lx-tip.offsetWidth/2),pr.width-tip.offsetWidth-4)+'px'; tip.style.top=ly+'px';};
+      const hd=()=>tip.style.display='none';
+      hit.addEventListener('mouseenter',sh); hit.addEventListener('click',sh); hit.addEventListener('focus',sh); hit.addEventListener('mouseleave',hd); hit.addEventListener('blur',hd); s.append(hit);});
+    const lp=pts[pts.length-1]; ends.push({x:lp[0],y:lp[1],txt:opt.vf?opt.vf(lp[2]):String(lp[2]),color:se.color});
+  });
+  ends.sort((a,b)=>a.y-b.y); ends.forEach((e,i)=>{ e.ly=e.y-10; if(i>0 && e.ly-ends[i-1].ly<14) e.ly=ends[i-1].ly+14; });
+  if(ends.length>1){ const lo=ends[ends.length-1]; lo.ly=Math.max(lo.y+18, ends[ends.length-2].ly+14); }
+  ends.forEach(e=>{ const lt=svgEl('text',{x:e.x-6,y:e.ly,'text-anchor':'end','class':'endlab',style:`fill:${e.color}`}); lt.textContent=e.txt; s.append(lt); });
+}
+function drawAll(){
+  const T=D.traiettorie; const cats=[...new Set(T.map(r=>r.tappa))].map(t=>t==='Pre'?'Pre':t.replace('G','g'));
+  const ser=(iv,f)=>T.filter(r=>r.intervento===iv).sort((a,b)=>a.ordine-b.ordine).map(r=>num(r[f]));
+  const n=document.getElementById('c-nrs'); if(n.offsetParent) lineChart(n,cats,[{name:'Discectomia',values:ser('Discectomia','nrs_gamba_mediana'),color:'var(--primary)'},{name:'Decompressione',values:ser('Decompressione','nrs_gamba_mediana'),color:'var(--accent)'}],{min:0,max:10,ticks:[0,2,4,6,8,10],vf:nf,aria:'Dolore alla gamba mediano per tappa'});
+  const o=document.getElementById('c-odi'); if(o.offsetParent) lineChart(o,cats,[{name:'Discectomia',values:ser('Discectomia','odi_mediana'),color:'var(--primary)'},{name:'Decompressione',values:ser('Decompressione','odi_mediana'),color:'var(--accent)'}],{min:0,max:60,ticks:[0,20,40,60],band:[1,3],aria:'ODI mediano per tappa'});
+  const mm=document.getElementById('c-mesi'); if(mm.offsetParent && K.length){ const vals=K.flatMap(r=>[r.risposta,r.ingaggio]).filter(v=>v!=null); const mn=Math.max(0,Math.min(40,Math.floor(Math.min(...vals)/20)*20)); const tk=[]; for(let v=mn;v<=100;v+=20) tk.push(v);
+    lineChart(mm,K.map(r=>fmtMese(r.mese)),[{name:'Entro il tempo standard',values:K.map(r=>r.risposta),color:'var(--primary)'},{name:'Ingaggio prima settimana',values:K.map(r=>r.ingaggio),color:'var(--accent)'}],{min:mn,max:100,ticks:tk,tf:v=>v+'%',vf:v=>v+'%',aria:'Allarmi gestiti in tempo e ingaggio per mese'}); }
+  if(schedaId){ const p=byId[schedaId]; const cats2=['Pre',...p.serie.map(s=>'g'+s.d)];
+    const pn=document.getElementById('c-pnrs'); if(pn.offsetParent) lineChart(pn,cats2,[{name:'NRS gamba',values:[p.nrs_pre,...p.serie.map(s=>s.nrs)],color:'var(--primary)'}],{min:0,max:10,ticks:[0,2,4,6,8,10],ref:p.nrs_pre,aria:'Dolore alla gamba del paziente'});
+    const po=document.getElementById('c-podi'); if(po.offsetParent) lineChart(po,cats2,[{name:'ODI',values:[p.odi_pre,...p.serie.map(s=>s.odi)],color:'var(--accent)'}],{min:0,max:80,ticks:[0,20,40,60,80],ref:p.odi_pre,aria:'ODI del paziente'}); }
+}
+
+// ---------- design system ----------
+function hexOf(c){const d=document.createElement('div'); d.style.color=c; document.body.append(d); const v=getComputedStyle(d).color; d.remove(); const m=v.match(/\d+/g).map(Number); return m.slice(0,3);}
+function L_(rgb){const f=c=>{c/=255; return c<=0.03928?c/12.92:((c+0.055)/1.055)**2.4;}; return 0.2126*f(rgb[0])+0.7152*f(rgb[1])+0.0722*f(rgb[2]);}
+function ratio(a,b){const x=L_(hexOf(a)),y=L_(hexOf(b)); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+function renderDS(){
+  const sw=document.getElementById('ds-sw'); sw.replaceChildren();
+  [['--bg','Sfondo'],['--surface','Superficie'],['--surface-2','Superficie 2'],['--fg','Testo'],['--muted','Testo secondario'],['--line','Bordo'],['--primary','Primario'],['--accent','Accento'],['--ok','Positivo'],['--warn','Attenzione'],['--bad','Critico'],['--focus','Focus']].forEach(([v,n])=>{const d=el('div'); const i=el('i'); i.style.background=`var(${v})`; d.append(i, el('span',null,n+' '+v)); sw.append(d);});
+  const tb=document.querySelector('#ds-cr tbody'); tb.replaceChildren();
+  [['--fg','--bg'],['--fg','--surface'],['--muted','--bg'],['--muted','--surface'],['--primary','--surface'],['--on-primary','--primary'],['--accent','--surface'],['--ok','--surface'],['--warn','--surface'],['--bad','--surface']].forEach(([f,b])=>{const r=ratio(`var(${f})`,`var(${b})`); const tr=el('tr'); tr.append(el('td',null,f.slice(2)), el('td',null,b.slice(2)), el('td','n',r.toFixed(2).replace('.',',')+':1'), el('td',(r>=4.5?'good':'badc')+' nowrap',r>=4.5?'✓ Sì':'✗ No')); tb.append(tr);});
+}
+document.querySelectorAll('[data-state]').forEach(b=>b.addEventListener('click',()=>{VIEWSTATE=b.dataset.state; if(!document.getElementById('m-op').classList.contains('on')){firstOp=false; setMode('m-op');} openTab('v-oggi'); document.querySelectorAll('.host').forEach(h=>delete h.dataset.drawn); render(); document.getElementById('m-op').scrollIntoView({behavior:MOTION?'smooth':'auto'});}));
+
+document.querySelectorAll('[data-ruolo]').forEach(b=>b.addEventListener('click',()=>{RUOLO=b.dataset.ruolo; document.querySelectorAll('[data-ruolo]').forEach(x=>x.setAttribute('aria-pressed',x===b)); render();}));
+document.getElementById('b-azzera').addEventListener('click',()=>{ try{localStorage.removeItem(KEY);}catch(e){} location.reload(); });
+document.getElementById('b-print').addEventListener('click',()=>{
+  const prev=document.documentElement.getAttribute('data-theme')||'auto';
+  document.getElementById('print-head').textContent='Report mensile · '+(TEC?'tecnica '+TEC.toLowerCase():'tutte le tecniche')+' · dati fittizi';
+  setTheme('light'); setTimeout(()=>{ window.print(); setTheme(prev); }, 150);
+});
+load(); initApp(); setFase(FASE); render(); renderDS(); addEventListener('resize',()=>drawAll());
+</script>
+</body>
+</html>
