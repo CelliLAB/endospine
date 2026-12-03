@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EndoSpine · telemedicina per la chirurgia spinale endoscopica</title>
-<meta name="description" content="EndoSpine: proposta di percorso in telemedicina per la chirurgia spinale endoscopica, dal prericovero al giorno 90. Proposta con dati fittizi. Dott. Renato Celli.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<title>EndoSpine · telemedicina in chirurgia spinale endoscopica</title>
+<meta name="description" content="Proposta di percorso in telemedicina per la chirurgia spinale endoscopica, dal prericovero al giorno 90, con studio pilota in day surgery. Dati fittizi.">
+<link rel="preload" href="/fonts/barlow-condensed-700.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="/fonts/inter-var.woff" as="font" type="font/woff" crossorigin>
 <style>
+@font-face{font-family:"Inter";src:url(/fonts/inter-var.woff) format("woff");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(/fonts/barlow-condensed-700.woff) format("woff");font-weight:700;font-style:normal;font-display:swap}
+
 :root{--bg:#0F2E42;--acc:#84e8d8;--amb:#f4b85a;--soft:#bcd5de;--rule:rgba(188,213,222,.32);--fg:#ffffff}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -48,7 +50,92 @@ a{color:var(--acc)}
 footer{border-top:1px solid var(--rule);margin-top:30px;padding:24px 0 48px;color:var(--soft);font-size:13px;letter-spacing:.04em}
 footer b{color:#fff}
 @media (max-width:520px){body{font-size:16px}}
-</style></head><body>
+
+.rel{border-top:1px solid var(--rule);margin-top:34px;padding-top:22px}.rel .rt{display:block;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 6px}.rel ul{list-style:none;padding:0;margin:0}.rel li{margin:0}.rel li:last-child a{border-bottom:0}.rel a{display:block;padding:12px 0;border-bottom:1px solid var(--rule);color:#fff;text-decoration:none}.rel a:hover b{color:var(--acc)}.rel b{display:block;font-weight:600}.rel span{display:block;font-size:14px;color:var(--soft);line-height:1.45}.upd{display:block;margin-bottom:8px}
+</style><link rel="canonical" href="https://cellilab.it/endospine/">
+<meta property="og:locale" content="it_IT">
+<meta property="og:site_name" content="CELLILAB">
+<meta property="og:type" content="article">
+<meta property="og:title" content="EndoSpine · telemedicina in chirurgia spinale endoscopica">
+<meta property="og:description" content="Proposta di percorso in telemedicina per la chirurgia spinale endoscopica, dal prericovero al giorno 90, con studio pilota in day surgery. Dati fittizi.">
+<meta property="og:url" content="https://cellilab.it/endospine/">
+<meta property="og:image" content="https://cellilab.it/og-cellilab.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CELLILAB, AI e telemedicina per infermieri">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Renato Celli">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/favicon-192.png">
+<meta name="theme-color" content="#0F2E42">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://cellilab.it/endospine/#main",
+   "url": "https://cellilab.it/endospine/",
+   "inLanguage": "it-IT",
+   "isPartOf": {
+    "@id": "https://cellilab.it/#website"
+   },
+   "author": {
+    "@id": "https://cellilab.it/#renato"
+   },
+   "publisher": {
+    "@id": "https://cellilab.it/#renato"
+   },
+   "image": "https://cellilab.it/og-cellilab.png",
+   "datePublished": "2026-11-19",
+   "dateModified": "2026-11-19",
+   "description": "Proposta di percorso in telemedicina per la chirurgia spinale endoscopica, dal prericovero al giorno 90, con studio pilota in day surgery. Dati fittizi.",
+   "headline": "EndoSpine"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "CELLILAB",
+     "item": "https://cellilab.it/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "EndoSpine",
+     "item": "https://cellilab.it/endospine/"
+    }
+   ]
+  },
+  {
+   "@type": "Person",
+   "@id": "https://cellilab.it/#renato",
+   "name": "Renato Celli",
+   "honorificPrefix": "Dott.",
+   "jobTitle": "Infermiere di sala operatoria",
+   "description": "Infermiere di sala operatoria con oltre dieci anni di esperienza in chirurgia vertebrale e protesica robotizzata. Master in Intelligenza Artificiale e Telemedicina, Università di Parma.",
+   "alumniOf": {
+    "@type": "CollegeOrUniversity",
+    "name": "Università degli Studi di Parma"
+   },
+   "knowsAbout": [
+    "Infermieristica di sala operatoria",
+    "Chirurgia vertebrale",
+    "Telemedicina",
+    "Intelligenza artificiale in sanità"
+   ],
+   "url": "https://cellilab.it/#chi-sono",
+   "sameAs": [
+    "https://www.linkedin.com/in/renato-celli-lab",
+    "https://github.com/CelliLAB"
+   ]
+  }
+ ]
+}
+</script>
+</head><body>
 <div class="wrap">
 <a class="home" href="/">← CELLILAB</a>
 <header class="hero">
@@ -152,6 +239,7 @@ footer b{color:#fff}
 <p class="bib">L'elenco completo è nel documento <a href="endospine-indicatori-criteri.pdf">Indicatori, criteri e percorso</a>.</p>
 </section>
 
-<footer><b>EndoSpine</b> · proposta con dati fittizi, non riferita a una struttura sanitaria specifica<br>© 2026 Renato Celli · <a href="/">cellilab.it</a></footer>
+<nav class="rel" aria-label="Continua a leggere"><span class="rt">Continua a leggere</span><ul><li><a href="/artrodesi-lombare/"><b>Follow-up a distanza dopo artrodesi lombare</b><span>App di accompagnamento dalla dimissione al giorno 90, caso applicativo della tesi.</span></a></li><li><a href="/guida-ai-telemedicina/"><b>Guida operativa AI e telemedicina in ortopedia</b><span>Normativa, percorso del paziente, strumenti decisionali e checklist per l’infermiere.</span></a></li><li><a href="/prompt/"><b>Prompt per l'infermiere</b><span>Quattordici prompt pronti da copiare per evidenze, documentazione, formazione e organizzazione.</span></a></li></ul></nav>
+<footer><span class="upd">Pubblicato il <time datetime="2026-11-19">19 novembre 2026</time></span><b>EndoSpine</b> · proposta con dati fittizi, non riferita a una struttura sanitaria specifica<br>© 2026 Renato Celli · <a href="/">cellilab.it</a></footer>
 </div>
 </body></html>
